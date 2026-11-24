@@ -1,0 +1,44 @@
+# AGENTS.md — oauth2-identity-platform
+
+Canonical instructions for coding agents. `PROJECT_SPEC.md` is the design source of truth; read the relevant section before implementing a phase.
+
+## Project
+OAuth2/OIDC Authorization Server ("IdP") in Python 3.12+, FastAPI, SQLAlchemy 2 async, PostgreSQL 16, Redis 7. Layering: `api → services → domain/infra`, no reverse imports. Protocol logic must be testable without HTTP.
+
+## Status
+Phase 0 (foundation) done. Next: Phase 1 (keystore, `/jwks.json`, `client_credentials`, `resource_guard`, `orders-api`). Track progress in `PROJECT_SPEC.md` §21.
+
+## Commands
+- `make install` — `uv sync` + pre-commit hooks
+- `make check` — lint, mypy strict, pytest (cov ≥ 80%), bandit, pip-audit
+- `make up` / `make down` — Docker Compose stack (creates `.env` from `.env.example`)
+
+## Rules
+- TDD: write the failing test first, then the minimal implementation.
+- Never write own crypto; JOSE/crypto via libraries. Fail closed on any validation error.
+- No secrets in the repo; config via `IDP_*` env vars (`pydantic-settings`).
+- Immutable data where practical; functions < 50 lines; files < 800 lines.
+- Security-sensitive changes (auth, tokens, sessions, admin) need a security review before merge.
+- Commits: `<emoji> <type>(<scope>): <subject>` (types add, fix, refactor, perf, style, test, document, build, ci, chore, ops, revert, release, remove, upgrade); table and rules in `docs/GIT_COMMIT_CONVENTIONS.md` and `.agents/skills/commit/SKILL.md`. No attribution lines. Commit only when asked.
+- New project rules go here, not in pointer files.
+
+## Agents and skills (`.agents/`, symlinked from `.claude/`)
+
+| Name | Kind | Use for |
+|------|------|---------|
+| `start-phase` | skill | Implement a roadmap phase test-first from `PROJECT_SPEC.md` §21 |
+| `commit` | skill | Logical emoji Conventional Commits, push only when asked |
+| `code-reviewer` | agent | Read-only diff review (protocol and token security first) |
+| `verifier` | agent | Run lint, types, tests, bandit, pip-audit, compose config |
+| `test-writer` | agent | Write unit, integration and attack tests |
+| `phase-auditor` | agent | Audit code against a phase's checklist and security scenarios |
+| `docs-sync` | agent | Keep spec, README, ADRs and docs true after changes |
+
+Ported and adapted from the sibling `taskforge` repo's `.agents` (not ported: `proto-regen`, there is no gRPC here).
+
+## Docs
+
+- `PROJECT_SPEC.md` — design source of truth and roadmap.
+- `docs/adr/` — decisions. `docs/phase-template.md` — optional per-phase detail docs in `docs/phases/`.
+- `docs/GIT_COMMIT_CONVENTIONS.md`, `docs/accessibility-checklist.md` (login and admin UI release gate).
+- `CONTRIBUTING.md`, `SECURITY.md`, `.github/` templates and Dependabot.
