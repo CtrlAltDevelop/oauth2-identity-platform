@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
+DEFAULT_TENANT = "default"
 ACR_PWD = "urn:idp:acr:pwd"  # noqa: S105  # nosec B105 - ACR name, not a secret
 ACR_MFA = "urn:idp:acr:mfa"
 CLIENT_STATUS_ACTIVE = "active"
@@ -10,6 +11,7 @@ GRANT_CLIENT_CREDENTIALS = "client_credentials"
 AUTH_BASIC = "client_secret_basic"
 AUTH_PRIVATE_KEY_JWT = "private_key_jwt"
 AUTH_NONE = "none"
+AUTH_TLS = "tls_client_auth"  # RFC 8705, pinned certificate thumbprints
 GRANT_AUTHORIZATION_CODE = "authorization_code"
 GRANT_TOKEN_EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange"  # noqa: S105  # nosec B105
 GRANT_DEVICE_CODE = "urn:ietf:params:oauth:grant-type:device_code"
@@ -51,6 +53,8 @@ class Client:
     require_dpop: bool = False
     require_par: bool = False
     serves: frozenset[str] = frozenset()
+    mtls_thumbprints: frozenset[str] = frozenset()
+    tenant_id: str = DEFAULT_TENANT
 
     @property
     def is_active(self) -> bool:
@@ -78,6 +82,7 @@ class User:
     email_verified: bool = False
     failed_login_count: int = 0
     locked_until: datetime | None = None
+    tenant_id: str = DEFAULT_TENANT
 
     @property
     def is_active(self) -> bool:

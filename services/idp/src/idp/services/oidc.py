@@ -48,6 +48,7 @@ def id_token_claims(  # noqa: PLR0913
         "acr": grant.acr,
         "amr": list(grant.amr),
         "at_hash": at_hash(access_token),
+        "tenant": user.tenant_id,
         **user_claims(user, grant.scopes),
     }
     if nonce:

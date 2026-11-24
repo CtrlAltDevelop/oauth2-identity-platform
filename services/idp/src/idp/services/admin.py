@@ -18,6 +18,7 @@ from idp.domain.entities import (
     AUTH_BASIC,
     AUTH_NONE,
     AUTH_PRIVATE_KEY_JWT,
+    AUTH_TLS,
     GRANT_AUTHORIZATION_CODE,
     GRANT_CLIENT_CREDENTIALS,
     GRANT_DEVICE_CODE,
@@ -36,7 +37,7 @@ ALLOWED_GRANTS = {
     GRANT_TOKEN_EXCHANGE,
     GRANT_DEVICE_CODE,
 }
-ALLOWED_AUTH_METHODS = {AUTH_BASIC, AUTH_PRIVATE_KEY_JWT, AUTH_NONE}
+ALLOWED_AUTH_METHODS = {AUTH_BASIC, AUTH_PRIVATE_KEY_JWT, AUTH_NONE, AUTH_TLS}
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
 SECRET_PREFIX = "idp_cs_"  # noqa: S105 - lets secret scanners spot leaked client secrets (§29.2)  # nosec
 SECRET_BYTES = 32
@@ -120,6 +121,8 @@ class NewClient:
     backchannel_logout_uri: str | None = None
     require_dpop: bool = False
     require_par: bool = False
+    mtls_thumbprints: list[str] | None = None
+    tenant_id: str = "default"
 
 
 class AdminService:
@@ -161,6 +164,8 @@ class AdminService:
             backchannel_logout_uri=new.backchannel_logout_uri,
             require_dpop=new.require_dpop,
             require_par=new.require_par,
+            mtls_thumbprints=list(new.mtls_thumbprints or []),
+            tenant_id=new.tenant_id,
         )
         try:
             async with self._db.begin_nested():
@@ -207,6 +212,8 @@ class AdminService:
                 raise AdminError(422, "1 to 10 redirect_uris are required for authorization_code")
             for uri in new.redirect_uris:
                 validate_redirect_uri(uri)
+        if new.token_endpoint_auth_method == AUTH_TLS and not new.mtls_thumbprints:
+            raise AdminError(422, "tls_client_auth clients must register certificate thumbprints")
         if new.token_endpoint_auth_method == AUTH_PRIVATE_KEY_JWT and not (
             new.jwks and new.jwks.get("keys")
         ):
@@ -249,11 +256,13 @@ class AdminService:
         return client
 
     async def list_clients(
-        self, status: str | None, limit: int, offset: int
+        self, status: str | None, limit: int, offset: int, tenant_id: str | None = None
     ) -> list[models.Client]:
         stmt = select(models.Client).order_by(models.Client.created_at, models.Client.client_id)
         if status:
             stmt = stmt.where(models.Client.status == status)
+        if tenant_id:
+            stmt = stmt.where(models.Client.tenant_id == tenant_id)
         stmt = stmt.options(
             selectinload(models.Client.redirect_uris),
             selectinload(models.Client.scopes).selectinload(models.ClientScope.scope),

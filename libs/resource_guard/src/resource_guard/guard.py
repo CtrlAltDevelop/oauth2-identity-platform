@@ -10,6 +10,7 @@ from fastapi import HTTPException, Request
 
 from resource_guard.dpop import DpopError, ReplayClaim, verify_proof
 from resource_guard.jwks import Fetcher, JwksCache
+from resource_guard.mtls import thumbprint_from_header
 from resource_guard.principal import Principal
 from resource_guard.revocation import RevocationChecker
 from resource_guard.verifier import InvalidTokenError, TokenVerifier
@@ -46,7 +47,9 @@ class ResourceGuard:
         revocation: RevocationChecker | None = None,
         dpop_replay: ReplayClaim | None = None,
         public_url: str | None = None,
+        mtls_cert_header: str | None = None,
     ) -> None:
+        self._mtls_header = mtls_cert_header
         self._verifier = verifier
         self._revocation = revocation
         self._replay = dpop_replay or InMemoryReplay().claim
@@ -71,7 +74,11 @@ class ResourceGuard:
         self, request: Request, principal: Principal, scheme: str, token: str
     ) -> None:
         """A key-bound token is only good with a proof from that key, and never as a Bearer."""
+        if principal.x5t is not None:
+            self._check_certificate(request, principal.x5t)
         if principal.jkt is None:
+            if principal.x5t is not None:
+                return  # certificate-bound only: Bearer scheme is how RFC 8705 presents it
             if scheme == DPOP:
                 raise _unauthorized("invalid_token", dpop=True)
             return
@@ -91,6 +98,13 @@ class ResourceGuard:
         except DpopError as exc:
             log.warning("dpop proof rejected: %s", exc.reason)
             raise _unauthorized("invalid_dpop_proof", dpop=True) from None
+
+    def _check_certificate(self, request: Request, thumbprint: str) -> None:
+        """RFC 8705 §3: the certificate on this connection must be the one the token names.
+        Without a configured header (no trusted proxy) a bound token is refused: fail closed."""
+        presented = request.headers.get(self._mtls_header) if self._mtls_header else None
+        if thumbprint_from_header(presented) != thumbprint:
+            raise _unauthorized("invalid_token")
 
     async def _check_revocation(self, principal: Principal, token: str) -> None:
         if self._revocation is None:
@@ -121,6 +135,7 @@ def build_guard(  # noqa: PLR0913
     revocation: RevocationChecker | None = None,
     dpop_replay: ReplayClaim | None = None,
     public_url: str | None = None,
+    mtls_cert_header: str | None = None,
 ) -> ResourceGuard:
     async def default_fetch() -> dict[str, Any]:
         async with httpx.AsyncClient(timeout=FETCH_TIMEOUT) as client:
@@ -133,6 +148,7 @@ def build_guard(  # noqa: PLR0913
         revocation,
         dpop_replay,
         public_url,
+        mtls_cert_header,
     )
 
 

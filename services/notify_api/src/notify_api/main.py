@@ -24,6 +24,7 @@ def create_app(settings: Settings | None = None, jwks_fetch: Fetcher | None = No
         settings.jwks_url,
         jwks_fetch,
         public_url=settings.public_url or None,
+        mtls_cert_header=settings.mtls_cert_header or None,
     )
     # ponytail: in-memory outbox for the demo; a real service would queue and deliver
     sent: list[dict[str, str]] = []

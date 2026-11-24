@@ -39,7 +39,13 @@ def _oauth_metadata(issuer: str) -> dict[str, Any]:
         ],
         "device_authorization_endpoint": f"{issuer}/device_authorization",
         "code_challenge_methods_supported": ["S256"],
-        "token_endpoint_auth_methods_supported": ["client_secret_basic", "private_key_jwt", "none"],
+        "token_endpoint_auth_methods_supported": [
+            "client_secret_basic",
+            "private_key_jwt",
+            "tls_client_auth",
+            "none",
+        ],
+        "tls_client_certificate_bound_access_tokens": True,
         "token_endpoint_auth_signing_alg_values_supported": ["ES256", "RS256"],
         "authorization_response_iss_parameter_supported": True,
     }

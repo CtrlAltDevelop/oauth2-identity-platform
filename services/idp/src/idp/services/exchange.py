@@ -56,6 +56,7 @@ class ExchangeService:
         client: Client,
         form: dict[str, str],
         jkt: str | None = None,
+        x5t: str | None = None,
     ) -> TokenResponse:
         if client.is_public:
             raise UnauthorizedClient("Public clients may not exchange tokens")
@@ -91,8 +92,13 @@ class ExchangeService:
             **{k: subject[k] for k in CARRIED_CLAIMS if k in subject},
         }
         bound = jkt or (subject.get("cnf") or {}).get("jkt")  # never launder a bound token
+        cnf: dict[str, str] = {}
         if bound:
-            claims["cnf"] = {"jkt": bound}
+            cnf["jkt"] = bound
+        if x5t:
+            cnf["x5t#S256"] = x5t
+        if cnf:
+            claims["cnf"] = cnf
         token = await self._keys.sign_access_token(claims)
         await self._audit.record(
             "token.exchanged",

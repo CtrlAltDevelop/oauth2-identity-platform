@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     audience: str = "orders-api"
     # Revocation mode (spec §12.3.1): none = stateless, denylist = Redis, introspect = ask the IdP.
     # Public URL clients call (scheme + host). DPoP binds proofs to it; set it behind a proxy.
+    mtls_cert_header: str = ""  # header a trusted proxy sets with the client certificate (RFC 8705)
     public_url: str = ""
     # Delegation (spec §10.5): empty client_id turns notifications off.
     client_id: str = ""

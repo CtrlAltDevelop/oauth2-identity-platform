@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     webauthn_rp_name: str = "IdP"
     metrics_token: SecretStr = SecretStr("")  # empty: /metrics is disabled
     otel_endpoint: str = ""  # e.g. http://jaeger:4318/v1/traces; empty: tracing off
+    # mTLS (RFC 8705): the header a trusted TLS-terminating proxy puts the client certificate in,
+    # and the proxy addresses allowed to set it. Empty header: mTLS is off.
+    mtls_cert_header: str = ""
+    mtls_proxy_ips: str = ""
     admin_host: str = ""  # when set, /panel and /admin answer only on this Host
     admin_allowed_ips: str = ""  # comma separated CIDRs allowed to reach the admin plane
     login_rate_limit_per_minute: int = Field(default=5, gt=0)  # email + IP (§13.5)
@@ -59,6 +63,14 @@ class Settings(BaseSettings):
     def _master_key_is_valid(cls, value: SecretStr) -> SecretStr:
         parse_master_key(value.get_secret_value())
         return value
+
+    @model_validator(mode="after")
+    def _mtls_header_needs_trusted_proxies(self) -> "Settings":
+        if self.mtls_cert_header and not self.mtls_proxy_ips:
+            raise ValueError(
+                "IDP_MTLS_CERT_HEADER requires IDP_MTLS_PROXY_IPS (spoofable otherwise)"
+            )
+        return self
 
     @model_validator(mode="after")
     def _admin_plane_needs_an_allowlist(self) -> "Settings":

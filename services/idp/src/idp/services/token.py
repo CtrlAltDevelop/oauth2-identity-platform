@@ -108,7 +108,12 @@ class TokenService:
         self._devices = devices
 
     async def client_credentials(
-        self, client: Client, scope: str | None, resource_id: str | None, jkt: str | None = None
+        self,
+        client: Client,
+        scope: str | None,
+        resource_id: str | None,
+        jkt: str | None = None,
+        x5t: str | None = None,
     ) -> TokenResponse:
         if GRANT_CLIENT_CREDENTIALS not in client.grant_types:
             raise UnauthorizedClient("Client may not use this grant type")
@@ -119,7 +124,13 @@ class TokenService:
             raise InvalidTarget("Unknown resource")
         granted = _resolve_scopes(client, resource.scopes, scope)
         claims = self._claims(
-            resource, client, sorted(granted), sub=client.client_id, sub_type="client", jkt=jkt
+            resource,
+            client,
+            sorted(granted),
+            sub=client.client_id,
+            sub_type="client",
+            jkt=jkt,
+            x5t=x5t,
         )
         token = await self._keys.sign_access_token(claims)
         _log_issued("client_credentials", client, claims)
@@ -158,6 +169,8 @@ class TokenService:
         resource = await self._resources.get_by_identifier(issued.resource)
         if user is None or not user.is_active or resource is None:
             raise InvalidGrant("Invalid authorization code", reason="subject_unavailable")
+        if user.tenant_id != client.tenant_id:
+            raise InvalidGrant("Invalid authorization code", reason="tenant_mismatch")
         grant = self._new_grant(client, issued, resource, now, jkt)
         return await self._issue_user_tokens(
             client, grant, resource, (None, now), (user, issued.nonce)
@@ -193,6 +206,8 @@ class TokenService:
         resource = await self._resources.get_by_identifier(auth.resource)
         if user is None or not user.is_active or resource is None:
             raise InvalidGrant("Invalid device code", reason="subject_unavailable")
+        if user.tenant_id != client.tenant_id:
+            raise InvalidGrant("Invalid device code", reason="tenant_mismatch")
         issued = IssuedCode(
             client_id=client.client_id,
             user_id=auth.user_id,
@@ -238,6 +253,8 @@ class TokenService:
         resource = await self._resources.get_by_identifier(grant.resource)
         if user is None or not user.is_active or resource is None:
             raise InvalidGrant("Invalid refresh token", reason="subject_unavailable")
+        if user.tenant_id != client.tenant_id:
+            raise InvalidGrant("Invalid refresh token", reason="tenant_mismatch")
         if not await self._sessions.is_live(grant.session_id, now):
             await self._refresh.revoke_family(grant.family_id, now)
             raise InvalidGrant("Invalid refresh token", reason="session_ended", persist=True)
@@ -303,6 +320,7 @@ class TokenService:
             list(grant.scopes),
             sub=str(grant.user_id),
             sub_type="user",
+            tenant=user.tenant_id,
             sid=grant.session_id,
             auth_time=int(grant.auth_time.timestamp()),
             acr=grant.acr,
@@ -341,7 +359,9 @@ class TokenService:
     ) -> dict[str, Any]:
         ttl = min(resource.access_token_ttl or self._policy.default_ttl, MAX_ACCESS_TOKEN_TTL)
         iat = int(time.time())
-        jkt = extra.pop("jkt", None)
+        tenant = str(extra.pop("tenant", client.tenant_id))
+        jkt = str(extra.pop("jkt", "") or "")
+        x5t = str(extra.pop("x5t", "") or "")
         claims: dict[str, Any] = {
             "iss": self._policy.issuer,
             "sub": sub,
@@ -353,10 +373,16 @@ class TokenService:
             "nbf": iat,
             "exp": iat + ttl,
             "jti": secrets.token_urlsafe(JTI_BYTES),
+            "tenant": tenant,
             **extra,
         }
+        cnf: dict[str, str] = {}
         if jkt:
-            claims["cnf"] = {"jkt": jkt}  # RFC 9449 §6: the access token is bound to this key
+            cnf["jkt"] = jkt  # RFC 9449 §6: the access token is bound to this key
+        if x5t:
+            cnf["x5t#S256"] = x5t  # RFC 8705 §3.1: bound to this client certificate
+        if cnf:
+            claims["cnf"] = cnf
         return claims
 
     async def _on_code_reuse(self, client: Client, code: str, now: datetime) -> None:

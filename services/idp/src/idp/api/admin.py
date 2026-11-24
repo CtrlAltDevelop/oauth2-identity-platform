@@ -59,6 +59,8 @@ class ClientIn(BaseModel):
     backchannel_logout_uri: str | None = None
     require_dpop: bool = False
     require_par: bool = False
+    mtls_thumbprints: list[str] | None = Field(default=None, max_length=5)
+    tenant_id: str = Field(default="default", pattern=r"^[a-z0-9-]{1,64}$")
 
 
 class ResourceIn(BaseModel):
@@ -120,6 +122,7 @@ def _client_json(client: models.Client) -> dict[str, Any]:
         "scopes": sorted(link.scope.name for link in client.scopes),
         "first_party": client.first_party,
         "status": client.status,
+        "tenant_id": client.tenant_id,
         "require_dpop": client.require_dpop,
         "require_par": client.require_par,
         "post_logout_redirect_uris": client.post_logout_redirect_uris,
@@ -171,10 +174,11 @@ async def list_clients(
     db: Db,
     principal: Reader,
     status: str | None = None,
+    tenant_id: str | None = None,
     limit: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> JSONResponse:
-    clients = await _service(request, db, principal).list_clients(status, limit, offset)
+    clients = await _service(request, db, principal).list_clients(status, limit, offset, tenant_id)
     return JSONResponse({"items": [_client_json(c) for c in clients]})
 
 

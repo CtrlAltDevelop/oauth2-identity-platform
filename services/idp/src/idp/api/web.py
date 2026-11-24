@@ -173,6 +173,15 @@ async def password_submit(request: Request, db: Db) -> Response:
         }
         return render(request, "login_password.html", context, 429)
     user = await users_service(request, db).authenticate(view.login_email, form.get("password", ""))
+    if user is not None and user.tenant_id != view.client.tenant_id:
+        # a user of another tenant is simply "not a user here": same answer as a wrong password
+        await audit_service(request, db).record(
+            "login.tenant_mismatch",
+            ("user", str(user.id)),
+            "denied",
+            client_id=view.client.client_id,
+        )
+        user = None
     if user is None:
         log.warning("login.failed", ip=ip)
         LOGINS.labels("failure").inc()

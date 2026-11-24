@@ -46,6 +46,7 @@ class User(TimestampMixin, Base):
     failed_login_count: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
     mfa_required: Mapped[bool] = mapped_column(Boolean, default=False)
+    tenant_id: Mapped[str] = mapped_column(String(64), default="default", index=True)
 
 
 class Resource(TimestampMixin, Base):
@@ -106,7 +107,10 @@ class Client(TimestampMixin, Base):
     post_logout_redirect_uris: Mapped[list[str]] = mapped_column(JSON, default=list)
     backchannel_logout_uri: Mapped[str | None] = mapped_column(String(2048), default=None)
     # APIs this client IS the resource server of (introspection, token-exchange subjects)
+    tenant_id: Mapped[str] = mapped_column(String(64), default="default", index=True)
     audiences_served: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # SHA-256 thumbprints (base64url) of the client certificates allowed for tls_client_auth
+    mtls_thumbprints: Mapped[list[str]] = mapped_column(JSON, default=list)
     registration_token_hash: Mapped[str | None] = mapped_column(String(64), default=None)
     redirect_uris: Mapped[list["ClientRedirectUri"]] = relationship(back_populates="client")
     secrets: Mapped[list["ClientSecret"]] = relationship(back_populates="client")

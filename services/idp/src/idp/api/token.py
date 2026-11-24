@@ -1,3 +1,4 @@
+from ipaddress import ip_address, ip_network
 from typing import Annotated
 from urllib.parse import parse_qs
 
@@ -13,6 +14,7 @@ from idp.api.deps import (
     token_service,
 )
 from idp.domain.entities import (
+    AUTH_TLS,
     GRANT_AUTHORIZATION_CODE,
     GRANT_CLIENT_CREDENTIALS,
     GRANT_DEVICE_CODE,
@@ -27,6 +29,7 @@ from idp.domain.errors import (
     RateLimited,
     UnsupportedGrantType,
 )
+from idp.infra.crypto.mtls import thumbprint_from_header
 from idp.services.client_auth import ClientCredentials, presented_client_id
 from idp.services.dpop import token_request_jkt
 
@@ -91,10 +94,29 @@ SUPPORTED_GRANTS = (
 )
 
 
+def request_cert_thumbprint(request: Request) -> str | None:
+    """The forwarded client certificate's thumbprint, only if a trusted proxy sent it."""
+    settings = request.app.state.settings
+    if not settings.mtls_cert_header or not request.client:
+        return None
+    try:
+        trusted = any(
+            ip_address(request.client.host) in ip_network(n.strip(), strict=False)
+            for n in settings.mtls_proxy_ips.split(",")
+            if n.strip()
+        )
+    except ValueError:
+        return None
+    if not trusted:
+        return None  # a header from anywhere else is just a claim
+    return thumbprint_from_header(request.headers.get(settings.mtls_cert_header))
+
+
 async def _authenticated_client(
     request: Request, session: AsyncSession, form: dict[str, str]
 ) -> Client:
     creds = ClientCredentials(
+        cert_thumbprint=request_cert_thumbprint(request),
         authorization_header=request.headers.get("authorization"),
         assertion=form.get("client_assertion"),
         assertion_type=form.get("client_assertion_type"),
@@ -151,8 +173,9 @@ async def token(
     if client.require_dpop and jkt is None:
         raise InvalidDpopProof("This client must send a DPoP proof", reason="dpop_required")
     service = token_service(request, session)
+    cert = request_cert_thumbprint(request) if client.auth_method == AUTH_TLS else None
     if grant_type == GRANT_TOKEN_EXCHANGE:
-        response = await exchange_service(request, session).exchange(client, form, jkt)
+        response = await exchange_service(request, session).exchange(client, form, jkt, cert)
     elif grant_type == GRANT_DEVICE_CODE:
         response = await service.device_code(client, form.get("device_code"), jkt)
     elif grant_type == GRANT_REFRESH_TOKEN:
@@ -165,7 +188,7 @@ async def token(
         )
     else:
         response = await service.client_credentials(
-            client, form.get("scope"), form.get("resource"), jkt
+            client, form.get("scope"), form.get("resource"), jkt, cert
         )
     headers = {**NO_STORE, **({"DPoP-Nonce": state.nonces.current()} if jkt else {})}
     return JSONResponse(response.as_json(), headers=headers)

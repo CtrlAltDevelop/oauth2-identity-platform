@@ -67,6 +67,7 @@ def create_app(settings: Settings | None = None, jwks_fetch: Fetcher | None = No
         jwks_fetch,
         revocation=_revocation_checker(settings),
         public_url=settings.public_url or None,
+        mtls_cert_header=settings.mtls_cert_header or None,
         dpop_replay=_replay_claim(settings),
     )
     # ponytail: in-memory store keyed by owner (sub); replace with a DB when orders matter.

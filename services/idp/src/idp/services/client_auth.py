@@ -2,6 +2,7 @@
 
 import base64
 import binascii
+import hmac
 import json
 import time
 from dataclasses import dataclass
@@ -13,7 +14,7 @@ from joserfc import jws, jwt
 from joserfc.errors import JoseError
 from joserfc.jwk import KeySet, KeySetSerialization
 
-from idp.domain.entities import AUTH_BASIC, AUTH_NONE, AUTH_PRIVATE_KEY_JWT, Client
+from idp.domain.entities import AUTH_BASIC, AUTH_NONE, AUTH_PRIVATE_KEY_JWT, AUTH_TLS, Client
 from idp.domain.errors import InvalidClient, InvalidRequest
 from idp.infra.crypto.hashing import burn_verification_time_async, verify_secret_async
 from idp.infra.db.repositories import ClientRepository
@@ -33,6 +34,7 @@ class ClientCredentials:
     assertion: str | None = None
     assertion_type: str | None = None
     client_id: str | None = None  # form `client_id`: only meaningful for public clients
+    cert_thumbprint: str | None = None  # from the trusted proxy, already parsed
 
 
 class ClientAuthenticator:
@@ -52,9 +54,24 @@ class ClientAuthenticator:
             return await self._basic(creds.authorization_header or "")
         if uses_assertion:
             return await self._assertion(creds)
+        if creds.client_id and creds.cert_thumbprint:
+            return await self._tls(creds.client_id, creds.cert_thumbprint)
         if creds.client_id:
             return await self._public(creds.client_id)
         raise InvalidClient(_AUTH_FAILED, headers=_challenge(), reason="no_credentials")
+
+    async def _tls(self, client_id: str, thumbprint: str) -> Client:
+        """tls_client_auth: the handshake proved the key; check it is this client's certificate."""
+        client = await self._clients.get_by_client_id(client_id)
+        known = client is not None and client.auth_method == AUTH_TLS
+        pinned = client.mtls_thumbprints if client is not None else frozenset()
+        # compare against every pin so timing does not reveal which one matched
+        matched = any(hmac.compare_digest(thumbprint, pin) for pin in pinned)
+        if client is None or not known or not matched:
+            raise InvalidClient(_AUTH_FAILED, reason="mtls_mismatch")
+        if not client.is_active:
+            raise InvalidClient(_AUTH_FAILED, reason="inactive_client")
+        return client
 
     async def _public(self, client_id: str) -> Client:
         """Public clients identify themselves only; PKCE (checked later) is their proof."""

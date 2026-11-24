@@ -57,6 +57,8 @@ class ClientRepository:
             require_dpop=row.require_dpop,
             require_par=row.require_par,
             serves=frozenset(row.audiences_served or []),
+            mtls_thumbprints=frozenset(row.mtls_thumbprints or []),
+            tenant_id=row.tenant_id,
         )
 
 

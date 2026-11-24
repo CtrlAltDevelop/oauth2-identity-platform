@@ -41,6 +41,8 @@ async def add_client(  # noqa: PLR0913 - explicit keyword args read better than 
     post_logout_redirect_uris: tuple[str, ...] = (),
     backchannel_logout_uri: str | None = None,
     serves: tuple[str, ...] = (),
+    mtls_thumbprints: tuple[str, ...] = (),
+    tenant_id: str = "default",
 ) -> models.Client:
     client = models.Client(
         client_id=client_id,
@@ -55,6 +57,8 @@ async def add_client(  # noqa: PLR0913 - explicit keyword args read better than 
         post_logout_redirect_uris=list(post_logout_redirect_uris),
         backchannel_logout_uri=backchannel_logout_uri,
         audiences_served=list(serves),
+        mtls_thumbprints=list(mtls_thumbprints),
+        tenant_id=tenant_id,
     )
     session.add(client)
     await session.flush()
@@ -71,11 +75,14 @@ async def add_client(  # noqa: PLR0913 - explicit keyword args read better than 
     return client
 
 
-async def add_user(session: AsyncSession, email: str, password: str, name: str = "") -> models.User:
+async def add_user(
+    session: AsyncSession, email: str, password: str, name: str = "", tenant_id: str = "default"
+) -> models.User:
     user = models.User(
         email=email.lower(),
         display_name=name or email.split("@")[0],
         password_hash=hash_secret(password),
+        tenant_id=tenant_id,
     )
     session.add(user)
     await session.flush()

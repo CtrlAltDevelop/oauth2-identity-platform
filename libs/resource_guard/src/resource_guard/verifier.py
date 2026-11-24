@@ -78,13 +78,18 @@ def _check_sanity(claims: dict[str, object]) -> None:
     if not all(isinstance(claims[name], str) for name in ("sub", "client_id")):
         raise InvalidTokenError
     cnf = claims.get("cnf")
-    if "cnf" in claims and not (isinstance(cnf, dict) and isinstance(cnf.get("jkt"), str)):
-        raise InvalidTokenError  # a confirmation claim we cannot honour must not be ignored
+    if "cnf" in claims:
+        bound = isinstance(cnf, dict) and any(
+            isinstance(cnf.get(k), str) for k in ("jkt", "x5t#S256")
+        )
+        if not bound:
+            raise InvalidTokenError  # a confirmation claim we cannot honour must not be ignored
 
 
 def _to_principal(claims: dict[str, object]) -> Principal:
     cnf = claims.get("cnf")
     jkt = cnf.get("jkt") if isinstance(cnf, dict) else None
+    x5t = cnf.get("x5t#S256") if isinstance(cnf, dict) else None
     act = claims.get("act")
     actor = act.get("sub") if isinstance(act, dict) else None
     scope = claims.get("scope", "")
@@ -100,4 +105,5 @@ def _to_principal(claims: dict[str, object]) -> Principal:
         jti=str(claims["jti"]) if "jti" in claims else None,
         actor=actor if isinstance(actor, str) else None,
         jkt=jkt if isinstance(jkt, str) else None,
+        x5t=x5t if isinstance(x5t, str) else None,
     )

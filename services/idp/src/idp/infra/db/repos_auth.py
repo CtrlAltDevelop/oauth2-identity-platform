@@ -382,6 +382,7 @@ def _user(row: models.User) -> User:
         row.email_verified,
         row.failed_login_count,
         aware(row.locked_until),
+        row.tenant_id,
     )
 
 

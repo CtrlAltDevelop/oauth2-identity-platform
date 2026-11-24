@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     issuer: str = "http://localhost:8000"
     jwks_url: str = "http://idp:8000/jwks.json"
     audience: str = "notify-api"
+    mtls_cert_header: str = ""  # header a trusted proxy sets with the client certificate (RFC 8705)
     public_url: str = ""  # set behind a proxy: DPoP proofs are bound to the public URL
 
     @field_validator("issuer")
