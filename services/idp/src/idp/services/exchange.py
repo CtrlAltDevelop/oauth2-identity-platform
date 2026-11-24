@@ -69,6 +69,9 @@ class ExchangeService:
             raise UnauthorizedClient(
                 "Client may not exchange for this audience", reason="no_exchange_policy"
             )
+        held = frozenset(str(subject.get("scope", "")).split())
+        if not policy.requires_subject_scopes <= held:
+            raise InvalidGrant("Invalid subject token", reason="subject_scope_insufficient")
         scopes = self._scopes(policy.allowed_scopes & resource.scopes, form.get("scope"))
         act: dict[str, Any] = {"sub": client.client_id}
         if "act" in subject:

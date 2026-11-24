@@ -19,6 +19,9 @@ Db = Annotated[AsyncSession, Depends(get_session)]
 LOOKUPS_PER_MINUTE = 10
 WINDOW = 60
 NEXT_TTL = 600
+MAX_MISSES = 5
+MISS_WINDOW = 600
+LOCKED = "Too many wrong codes. Try again in a few minutes."
 BAD_CODE = "That code was not recognised. Check it and try again."
 
 
@@ -57,6 +60,9 @@ async def device_lookup(request: Request, db: Db) -> Response:
     pending = await device_service(request, db).pending(code)
     client = await ClientRepository(db).get_by_client_id(pending.client_id) if pending else None
     if pending is None or client is None or not client.is_active:
+        # a wrong code counts against the person guessing: 5 misses in 10 minutes locks them out
+        if not await limiter.allow(f"device-miss:{user.id}", MAX_MISSES, MISS_WINDOW):
+            return render(request, "device.html", {"error": LOCKED}, 429)
         return render(request, "device.html", {"error": BAD_CODE, "user_code": code}, 400)
     context = {"client": client, "scopes": list(pending.scopes), "user_code": pending.user_code}
     return render(request, "device_confirm.html", context)
@@ -75,6 +81,8 @@ async def device_decision(request: Request, db: Db) -> Response:
     approve = form.get("decision") == "approve"
     pending = await device_service(request, db).pending(code)
     if pending is None:
+        if not await limiter.allow(f"device-miss:{user.id}", MAX_MISSES, MISS_WINDOW):
+            return render(request, "device.html", {"error": LOCKED}, 429)
         return render(request, "device.html", {"error": BAD_CODE}, 400)
     await device_codes(db).decide(
         code,

@@ -144,7 +144,12 @@ async def _seed_delegation(session) -> None:  # type: ignore[no-untyped-def]
         )
         print(f"orders-api-svc (token exchange): secret = {secret}  (shown once)")  # noqa: T201
     await ExchangePolicyRepository(session).add(
-        ExchangePolicyRule("orders-api-svc", "notify-api", frozenset({"notify:send"}))
+        ExchangePolicyRule(
+            "orders-api-svc",
+            "notify-api",
+            frozenset({"notify:send"}),
+            frozenset({"orders:write"}),  # only a token that may write orders can trigger a notice
+        )
     )
 
 

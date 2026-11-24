@@ -33,7 +33,7 @@ from idp.services.authorize import (
     AuthorizationRedirectError,
     build_redirect,
 )
-from idp.services.users import RegistrationError, normalise_email
+from idp.services.users import AddressTaken, RegistrationError, normalise_email
 from idp.web.support import AUTH_REQ_COOKIE, read_form, render, see_other, set_cookie
 
 log = structlog.get_logger()
@@ -98,6 +98,8 @@ async def register(request: Request, db: Db) -> Response:
             form.get("email", ""), form.get("password", ""), form.get("display_name", "")
         )
         await account_mail_service(request, db).send_verification(user)
+    except AddressTaken as taken:
+        await account_mail_service(request, db).send_already_registered(taken.email)
     except RegistrationError as exc:
         context = {
             "error": str(exc),

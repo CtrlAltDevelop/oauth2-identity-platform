@@ -163,6 +163,7 @@ class ExchangePolicyRule:
     actor_client_id: str
     allowed_audience: str
     allowed_scopes: frozenset[str]
+    requires_subject_scopes: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)

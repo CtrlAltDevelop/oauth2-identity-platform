@@ -41,6 +41,7 @@ class PolicyIn(BaseModel):
     actor_client_id: str = Field(min_length=1, max_length=128)
     audience: str = Field(min_length=1, max_length=255)
     scopes: list[str] = Field(min_length=1)
+    requires_subject_scopes: list[str] = []
 
 
 def _problem(status: int, message: str) -> JSONResponse:
@@ -154,7 +155,8 @@ async def policies(db: Db, principal: Reader) -> JSONResponse:
     rules = await ExchangePolicyRepository(db).list_all()
     items = [
         {"actor_client_id": r.actor_client_id, "audience": r.allowed_audience,
-         "scopes": sorted(r.allowed_scopes)}
+         "scopes": sorted(r.allowed_scopes),
+         "requires_subject_scopes": sorted(r.requires_subject_scopes)}
         for r in rules
     ]  # fmt: skip
     return JSONResponse({"items": items})

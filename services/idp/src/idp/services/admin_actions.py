@@ -101,6 +101,7 @@ class AdminActions:
             str(payload["actor_client_id"]),
             str(payload["audience"]),
             frozenset(payload["scopes"]),
+            frozenset(payload.get("requires_subject_scopes") or []),
         )
         if not await self._policies.add(rule):
             raise ApprovalError(409, "that policy already exists")

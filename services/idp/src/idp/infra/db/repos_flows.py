@@ -34,7 +34,12 @@ class ExchangePolicyRepository:
     async def list_all(self) -> list[ExchangePolicyRule]:
         rows = (await self._session.execute(select(models.ExchangePolicy))).scalars().all()
         return [
-            ExchangePolicyRule(r.actor_client_id, r.allowed_audience, frozenset(r.allowed_scopes))
+            ExchangePolicyRule(
+                r.actor_client_id,
+                r.allowed_audience,
+                frozenset(r.allowed_scopes),
+                frozenset(r.requires_subject_scopes or []),
+            )
             for r in rows
         ]
 
@@ -46,6 +51,7 @@ class ExchangePolicyRepository:
                         actor_client_id=rule.actor_client_id,
                         allowed_audience=rule.allowed_audience,
                         allowed_scopes=sorted(rule.allowed_scopes),
+                        requires_subject_scopes=sorted(rule.requires_subject_scopes),
                     )
                 )
                 await self._session.flush()

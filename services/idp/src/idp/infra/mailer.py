@@ -1,5 +1,6 @@
 """Outgoing mail. SMTP (Mailpit in dev) when IDP_SMTP_HOST is set, otherwise the log (dev only)."""
 
+import asyncio
 from email.message import EmailMessage
 from typing import Protocol
 
@@ -36,3 +37,21 @@ class SmtpMailer:
             )
         except (aiosmtplib.SMTPException, OSError):
             log.exception("mail.failed", subject=subject)  # never reveal delivery state to callers
+
+
+class DeferredMailer:
+    """Sends in the background so the HTTP answer takes the same time whether or not a message
+    was sent: otherwise response time tells an attacker which addresses have accounts."""
+
+    def __init__(self, inner: Mailer) -> None:
+        self._inner = inner
+        self._tasks: set[asyncio.Task[None]] = set()
+
+    async def send(self, to: str, subject: str, body: str) -> None:
+        task = asyncio.create_task(self._inner.send(to, subject, body))
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    async def drain(self) -> None:
+        if self._tasks:
+            await asyncio.gather(*self._tasks, return_exceptions=True)

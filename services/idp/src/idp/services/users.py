@@ -24,6 +24,15 @@ class RegistrationError(Exception):
     """User-presentable registration failure."""
 
 
+class AddressTaken(Exception):
+    """The address already has an account. Never shown to the visitor: they get the same page
+    as a new sign-up, and the account owner gets an e-mail instead."""
+
+    def __init__(self, email: str) -> None:
+        super().__init__("address taken")
+        self.email = email
+
+
 def validate_password(password: str) -> None:
     if not MIN_PASSWORD_LENGTH <= len(password) <= MAX_PASSWORD_LENGTH:
         raise RegistrationError(
@@ -63,7 +72,7 @@ class UserService:
         name = display_name.strip()[:MAX_DISPLAY_NAME] or normalised.split("@")[0]
         user = await self._users.create(normalised, name, password_hash)
         if user is None:
-            raise RegistrationError("That email address cannot be registered.")
+            raise AddressTaken(normalised)
         return user
 
     async def authenticate(self, email: str, password: str) -> User | None:

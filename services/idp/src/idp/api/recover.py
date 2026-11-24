@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from idp.api.deps import account_mail_service, audit_service, get_session
+from idp.api.deps import account_mail_service, audit_service, get_session, session_service
 from idp.api.web_common import client_ip, error_page, users_service
 from idp.services.users import RegistrationError, normalise_email
 from idp.web.support import read_form, render
@@ -76,6 +76,7 @@ async def reset_submit(request: Request, db: Db) -> Response:
         return render(request, "reset.html", {"token": token, "error": str(exc)}, 400)
     if user_id is None:
         return _message(request, "Link expired", BAD_LINK, 400)
+    await session_service(request, db).end_all(user_id, "password_reset", ("user", str(user_id)))
     await audit_service(request, db).record(
         "password.reset", ("user", str(user_id)), details={"sessions": "all revoked"}
     )

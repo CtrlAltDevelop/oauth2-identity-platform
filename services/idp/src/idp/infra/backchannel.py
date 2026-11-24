@@ -30,33 +30,55 @@ class BackchannelNotifier:
             await asyncio.gather(*self._tasks, return_exceptions=True)
 
     async def _post(self, client_id: str, uri: str, token: str) -> None:
-        if not await _is_public_target(uri):
+        target = await _pin_public_address(uri)
+        if target is None:
             log.warning("logout.backchannel_blocked", client_id=client_id)
             return
+        pinned_url, host_header, sni = target
         async with self._limit:
             try:
                 async with httpx.AsyncClient(timeout=POST_TIMEOUT, follow_redirects=False) as http:
-                    response = await http.post(uri, data={"logout_token": token})
+                    response = await http.post(
+                        pinned_url,
+                        data={"logout_token": token},
+                        headers={"Host": host_header},
+                        extensions={"sni_hostname": sni} if sni else {},
+                    )
                 log.info("logout.backchannel", client_id=client_id, status=response.status_code)
             except httpx.HTTPError:
                 log.warning("logout.backchannel_failed", client_id=client_id)
 
 
-async def _is_public_target(uri: str) -> bool:
-    """Resolve at send time (not only at registration) and refuse internal addresses (SSRF).
-    Loopback stays allowed over plain http for local development. A DNS answer can still change
-    between this check and the connection (rebinding): pin the IP or use an egress proxy."""
+async def _pin_public_address(uri: str) -> tuple[str, str, str | None] | None:
+    """Resolve once, refuse internal answers, and connect to the address we checked.
+
+    Connecting to the vetted IP (with the original Host header and TLS server name) closes the
+    DNS-rebinding window between a check and a second lookup. Loopback is allowed over plain
+    http for local development only.
+    """
     parts = urlsplit(uri)
     host = parts.hostname or ""
-    loop = asyncio.get_running_loop()
+    port = parts.port or (443 if parts.scheme == "https" else 80)
     try:
-        infos = await loop.getaddrinfo(host, parts.port or 443, type=socket.SOCK_STREAM)
+        infos = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except OSError:
-        return False
+        return None
+    chosen: str | None = None
     for info in infos:
         addr = ipaddress.ip_address(info[4][0])
-        if addr.is_loopback and parts.scheme == "http":
-            continue
-        if addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_reserved:
-            return False
-    return True
+        loopback_ok = addr.is_loopback and parts.scheme == "http"
+        if not loopback_ok and (
+            addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_reserved
+        ):
+            return None  # one internal answer taints the name
+        chosen = chosen or str(addr)
+    if chosen is None:
+        return None
+    literal = f"[{chosen}]" if ":" in chosen else chosen
+    path = parts.path or "/"
+    pinned = f"{parts.scheme}://{literal}:{port}{path}" + (f"?{parts.query}" if parts.query else "")
+    return pinned, parts.netloc, host if parts.scheme == "https" else None
+
+
+async def _is_public_target(uri: str) -> bool:
+    return await _pin_public_address(uri) is not None

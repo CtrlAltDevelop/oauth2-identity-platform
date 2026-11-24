@@ -38,7 +38,7 @@ from idp.infra.challenges import ChallengeStore, InMemoryChallengeStore, RedisCh
 from idp.infra.db.repositories import KeyRepository
 from idp.infra.db.session import create_all, create_engine, create_sessionmaker
 from idp.infra.denylist import Denylist, InMemoryDenylist, RedisDenylist
-from idp.infra.mailer import LogMailer, Mailer, SmtpMailer
+from idp.infra.mailer import DeferredMailer, LogMailer, Mailer, SmtpMailer
 from idp.infra.metrics import OAUTH_ERRORS
 from idp.infra.ratelimit import InMemoryRateLimiter, RateLimiter, RedisRateLimiter
 from idp.infra.replay import InMemoryJtiStore, JtiStore, RedisJtiStore
@@ -85,7 +85,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if settings.smtp_host
             else LogMailer()
         )
-        app.state.mailer = mailer
+        app.state.mailer = DeferredMailer(mailer)
         app.state.notifier = BackchannelNotifier()
         app.state.nonces = DpopNonces(settings.master_key_bytes)
         app.state.rate_limiter = rate_limiter

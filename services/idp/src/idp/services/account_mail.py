@@ -47,6 +47,15 @@ class AccountMailService:
             "If you did not create an account you can ignore this message.",
         )
 
+    async def send_already_registered(self, email: str) -> None:
+        await self._mailer.send(
+            email,
+            "You already have an account",
+            f"Someone tried to register with this address. You already have an account:\n"
+            f"{self._issuer}/account/login\nForgot the password? {self._issuer}/forgot\n\n"
+            "If this was not you, no action is needed.",
+        )
+
     async def verify(self, token: str) -> bool:
         user_id = await self._tokens.consume("verify", token, datetime.now(UTC))
         if user_id is None:
@@ -84,8 +93,7 @@ class AccountMailService:
         if not user.email_verified:
             # the account may have been registered (and its factors enrolled) by someone else
             await self._admin_users.wipe_second_factors(user_id)
-        await self.revoke_everything(user_id)
-        return user_id
+        return user_id  # the route ends every session (back-channel logout included)
 
     async def revoke_everything(self, user_id) -> None:  # type: ignore[no-untyped-def]
         now = datetime.now(UTC)

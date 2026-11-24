@@ -364,6 +364,8 @@ class ExchangePolicy(Base):
     actor_client_id: Mapped[str] = mapped_column(String(128))
     allowed_audience: Mapped[str] = mapped_column(String(255))
     allowed_scopes: Mapped[list[str]] = mapped_column(JSON)
+    # scopes the SUBJECT token must itself hold, e.g. orders:write to get notify:send
+    requires_subject_scopes: Mapped[list[str]] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
