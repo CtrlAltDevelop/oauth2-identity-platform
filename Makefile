@@ -69,10 +69,10 @@ type:
 test:
 	uv run pytest
 
-test-browser:  ## browser tests: real server + system Chrome, axe accessibility scans, passkeys
+test-browser:  ## real browsers (Chrome, WebKit, Firefox if it can launch), axe, passkeys, TS SDK, independent RP, fuzz, load
 	uv run pytest -m browser --no-cov -o addopts="" services/idp/tests/browser
 
-test-stack:  ## end-to-end tests against the real compose stack: make up && make seed first
+test-stack:  ## the real compose stack (make up, make seed first) + deployment-file checks + gitleaks
 	uv run pytest -m stack --no-cov -o addopts="" tests_stack
 
 test-all:  ## everything: default suite, browser, and the whole suite on Postgres

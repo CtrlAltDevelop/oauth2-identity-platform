@@ -30,6 +30,7 @@ dev = [
   "axe-playwright-python>=0.1.9",
   "bcrypt>=5.0.0",
   "schemathesis>=4.34.2",
+  "pillow>=13.0.0",
 ]
 
 [tool.uv.workspace]
@@ -53,6 +54,7 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
+"deploy/scripts/record_demo.py" = ["E501", "S603"]  # long CSS/JS strings that read better on one line
 "**/tests/**" = ["S101", "S105", "S106", "S603", "S607", "E501"]
 "tests_e2e/**" = ["S101", "S105", "S106", "E501"]
 "tests_stack/**" = ["S101", "S105", "S106", "S603", "S607", "E501", "PLC0415"]

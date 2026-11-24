@@ -28,10 +28,30 @@ jobs:
       - run: make test-pg-all
 
   browser:
-    # real Chrome (preinstalled on ubuntu-latest) driven by Playwright: flows, XSS, CSP, axe, passkeys
+    # real browsers (Chrome preinstalled; WebKit and Firefox from Playwright), axe accessibility scans,
+    # passkeys, the TypeScript SDK, an independent OpenID client, schemathesis fuzzing and a load smoke test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
       - run: uv sync --python 3.12
+      - run: npm ci --prefix tests_conformance
+      - run: uv run playwright install --with-deps webkit firefox
       - run: make test-browser
+
+  stack:
+    # the real compose stack from scratch, then end-to-end tests, deployment-file checks and gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --python 3.12
+      - run: uv run playwright install --with-deps chromium
+      - run: make up ENV_FILE=.dev/stack.env PROJECT=ci
+      - run: make seed ENV_FILE=.dev/stack.env PROJECT=ci
+      - run: make test-stack
+      - if: always()
+        run: make down ENV_FILE=.dev/stack.env PROJECT=ci
