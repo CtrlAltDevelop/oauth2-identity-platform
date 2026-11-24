@@ -10,3 +10,6 @@ htmlcov/
 *.pem
 *.key
 .DS_Store
+.dev/
+lite.db
+*.db

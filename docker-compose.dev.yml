@@ -1,0 +1,77 @@
+# Development overlay: published database ports, source mounts, auto-reload, debug logs.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+services:
+  # Containers only on an `internal: true` network cannot publish ports, so dev adds `edge`.
+  postgres:
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
+    networks: [internal, edge]
+
+  redis:
+    ports: ["127.0.0.1:${REDIS_PORT:-6379}:6379"]
+    networks: [internal, edge]
+
+  mailpit:  # catches every outgoing mail: UI on http://localhost:8025
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:8025:8025"]
+    networks: [internal, edge]
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./deploy/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/observability/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./.dev/metrics-token:/etc/prometheus/metrics-token:ro
+    ports: ["127.0.0.1:9090:9090"]
+    networks: [internal, edge]
+
+  grafana:  # http://localhost:3300, anonymous viewer in dev
+    image: grafana/grafana:latest
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./deploy/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:3300:3000"]
+    networks: [internal, edge]
+
+  jaeger:  # traces: http://localhost:16686
+    image: jaegertracing/all-in-one:latest
+    environment: {COLLECTOR_OTLP_ENABLED: "true"}
+    ports: ["127.0.0.1:16686:16686"]
+    networks: [internal, edge]
+
+  idp:
+    depends_on:
+      mailpit: {condition: service_started}
+    read_only: false
+    restart: "no"
+    environment:
+      IDP_SMTP_HOST: mailpit
+      IDP_METRICS_TOKEN: dev-metrics-token
+      IDP_OTEL_ENDPOINT: http://jaeger:4318/v1/traces
+      IDP_LOG_LEVEL: DEBUG
+      PYTHONPATH: /app/services/idp/src  # mounted source wins over the installed copy
+    volumes: ["./services/idp/src:/app/services/idp/src:ro"]
+    command:
+      - sh
+      - -c
+      - alembic upgrade head && exec uvicorn idp.main:create_app --factory --reload --host 0.0.0.0 --port 8000
+
+  orders-api:
+    read_only: false
+    restart: "no"
+    environment:
+      PYTHONPATH: /app/services/orders_api/src:/app/libs/resource_guard/src
+    volumes:
+      - ./services/orders_api/src:/app/services/orders_api/src:ro
+      - ./libs/resource_guard/src:/app/libs/resource_guard/src:ro
+    command: ["uvicorn", "orders_api.main:create_app", "--factory", "--reload", "--host", "0.0.0.0", "--port", "8001"]
+
+  demo-web:
+    read_only: false
+    restart: "no"
+    environment:
+      PYTHONPATH: /app/clients/demo_web/src
+    volumes: ["./clients/demo_web/src:/app/clients/demo_web/src:ro"]
+    command: ["uvicorn", "demo_web.main:create_app", "--factory", "--reload", "--host", "0.0.0.0", "--port", "3000"]

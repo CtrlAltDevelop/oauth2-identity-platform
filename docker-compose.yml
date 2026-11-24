@@ -1,6 +1,16 @@
+# Production-like stack. Needs a complete .env (see .env.example); nothing here has dev defaults.
+# For local development add the overlay: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
 services:
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-idp}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
@@ -14,30 +24,120 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set in .env}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
     healthcheck:
       test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD ping | grep PONG"]
       interval: 5s
       retries: 10
-    environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
     networks: [internal]
 
   idp:
+    <<: *hardening
     build:
       context: .
       dockerfile: services/idp/Dockerfile
     environment:
       IDP_ISSUER: ${IDP_ISSUER:-http://localhost:8000}
       IDP_LOG_LEVEL: ${IDP_LOG_LEVEL:-INFO}
+      IDP_MASTER_KEY: ${IDP_MASTER_KEY:?set in .env}
       IDP_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-idp}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-idp}
       IDP_REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
-    ports: ["8000:8000"]  # public edge moves to Traefik in a later phase
+      IDP_SMTP_HOST: ${IDP_SMTP_HOST:-}
+      IDP_SMTP_PORT: ${IDP_SMTP_PORT:-1025}
+      IDP_SMTP_FROM: ${IDP_SMTP_FROM:-no-reply@idp.localhost}
+    ports: ["127.0.0.1:8000:8000"]  # loopback only (plain HTTP); public TLS edge = Traefik, later
     depends_on:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/healthz')"]
+      interval: 5s
+      retries: 10
+    networks: [internal, edge]
+
+  orders-api:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: services/orders_api/Dockerfile
+    environment:
+      ORDERS_ISSUER: ${IDP_ISSUER:-http://localhost:8000}
+      ORDERS_JWKS_URL: http://idp:8000/jwks.json
+      ORDERS_AUDIENCE: orders-api
+      ORDERS_CLIENT_ID: orders-api-svc
+      ORDERS_CLIENT_SECRET: ${ORDERS_CLIENT_SECRET:-}
+      ORDERS_TOKEN_URL: http://idp:8000/token
+      ORDERS_NOTIFY_URL: http://notify-api:8002
+    ports: ["127.0.0.1:8001:8001"]
+    depends_on:
+      idp: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8001/healthz')"]
+      interval: 5s
+      retries: 10
+    networks: [internal, edge]
+
+  notify-api:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: services/notify_api/Dockerfile
+    environment:
+      NOTIFY_ISSUER: ${IDP_ISSUER:-http://localhost:8000}
+      NOTIFY_JWKS_URL: http://idp:8000/jwks.json
+      NOTIFY_AUDIENCE: notify-api
+    ports: ["127.0.0.1:8002:8002"]
+    depends_on:
+      idp: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8002/healthz')"]
+      interval: 5s
+      retries: 10
+    networks: [internal, edge]
+
+  demo-web:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: clients/demo_web/Dockerfile
+    environment:
+      DEMO_ISSUER: ${IDP_ISSUER:-http://localhost:8000}
+      DEMO_TOKEN_URL: http://idp:8000/token
+      DEMO_JWKS_URL: http://idp:8000/jwks.json
+      DEMO_ORDERS_URL: http://orders-api:8001
+      DEMO_SESSION_SECRET: ${DEMO_SESSION_SECRET:?set in .env}
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      idp: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:3000/')"]
+      interval: 5s
+      retries: 10
+    networks: [internal, edge]
+
+  demo-partner:  # the same demo app as a second, third-party client: SSO and single logout
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: clients/demo_web/Dockerfile
+    environment:
+      DEMO_ISSUER: ${IDP_ISSUER:-http://localhost:8000}
+      DEMO_TOKEN_URL: http://idp:8000/token
+      DEMO_JWKS_URL: http://idp:8000/jwks.json
+      DEMO_ORDERS_URL: http://orders-api:8001
+      DEMO_CLIENT_ID: partner-app
+      DEMO_REDIRECT_URI: http://localhost:3001/callback
+      DEMO_POST_LOGOUT_REDIRECT_URI: http://localhost:3001/
+      DEMO_SCOPE: openid profile orders:read
+      DEMO_SESSION_SECRET: ${DEMO_SESSION_SECRET:?set in .env}
+    ports: ["127.0.0.1:3001:3000"]
+    depends_on:
+      idp: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:3000/')"]
       interval: 5s
       retries: 10
     networks: [internal, edge]

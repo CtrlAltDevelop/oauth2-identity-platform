@@ -16,4 +16,4 @@ jobs:
       - run: make lint
       - run: make type
       - run: make test
-      - run: uv run bandit -q -r services/idp/src
+      - run: uv run bandit -q -r services/idp/src services/orders_api/src libs/resource_guard/src
