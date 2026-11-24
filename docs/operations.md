@@ -62,3 +62,15 @@ directly: rate limits, audit IPs and the admin allowlist all trust that header. 
 `POST /oidc/register` with an admin bearer token (scope `idp:admin:clients`) creates a client in
 status `pending`; approve it in the panel before it works. The response carries a
 `registration_access_token` (shown once) for `GET/PUT/DELETE /oidc/register/{client_id}`.
+
+## Optional features and their settings
+| Feature | Settings | Notes |
+|---|---|---|
+| Vault keystore | `IDP_KEYSTORE=vault`, `IDP_VAULT_ADDR`, `IDP_VAULT_TOKEN`, `IDP_VAULT_KEY` | an `ecdsa-p256` transit key; rotate/revoke in the panel map to Vault key versions; give the token only `read` on `transit/keys/<key>`, `update` on `sign` and `rotate` |
+| mTLS | `IDP_MTLS_CERT_HEADER`, `IDP_MTLS_PROXY_IPS` | the proxy must strip any client-sent copy of the header; register the client with `token_endpoint_auth_method=tls_client_auth` and `mtls_thumbprints`; resource servers need `*_MTLS_CERT_HEADER` too |
+| RAR | `IDP_RAR_TYPES=payment_initiation,...` | empty turns it off |
+| Webhooks | `POST /admin/webhooks` | events `user.created`, `user.deleted`, `session.revoked`, `client.deleted`, `key.rotated`; verify `X-IdP-Signature` (HMAC-SHA256 of `t.body`, reject old `t`) |
+| Social login | `IDP_UPSTREAM_ISSUER`, `IDP_UPSTREAM_CLIENT_ID`, `IDP_UPSTREAM_CLIENT_SECRET`, `IDP_UPSTREAM_NAME` | redirect URI to register upstream: `<issuer>/login/upstream/callback` |
+| Risk blocking | `IDP_RISK_BLOCK_SCORE` (default 60, 0 off) | new device = 35, each recent miss = 10 (max 4) |
+| Tenants | `tenant_id` on client create | users get a tenant from `add_user`/federation; self-registration is `default` |
+| Privacy | `/account/privacy` | erasure keeps an inert row and hashed identifiers in audit |

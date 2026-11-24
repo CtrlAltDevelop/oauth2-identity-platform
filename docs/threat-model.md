@@ -63,11 +63,21 @@ empty allow list); `/device/decision` is rate limited; `IDP_ADMIN_HOST` requires
 orders-api can use a shared (Redis) DPoP replay store; the reset audit row names the user.
 
 Open (not fixed):
-- Token exchange scopes come from the policy, not intersected with the subject token's scopes
-  (by design for scopes like `notify:send` that users never hold; a stricter policy mode is missing).
-- Back-channel logout: a DNS answer can change between the send-time check and the connection
-  (rebinding); an egress proxy or IP pinning closes it.
-- Registration and reset mail have enumeration side channels (message text, timing).
-- Device flow: the `failed_lookups` per-code lockout is not wired (unknown codes have no row).
-- Reset does not send back-channel logout to apps.
 - Resource servers other than orders-api use per-process DPoP replay stores unless wired to Redis.
+
+Third round, fixed: exchange policies can require scopes on the subject token
+(`requires_subject_scopes`); back-channel logout and webhooks connect to the vetted IP (no DNS
+rebinding window); sign-up and reset answer the same for known and unknown addresses and send
+mail in the background; wrong device codes count toward a lockout; password reset ends sessions
+through the session service (apps get back-channel logout); failed-login audit rows carry a hashed
+identifier instead of the address.
+
+New surface and its limits: mTLS trusts a header from configured proxy addresses only (a
+mis-set proxy list is a bypass); federation never links by e-mail and requires the upstream to
+vouch for it, but was only exercised against a mock; risk blocking can lock out a real user on a
+new device after wrong passwords (they get an e-mail and can reset); webhooks send to a vetted
+IP and sign every body but the receiver must verify the signature and timestamp; the Vault
+backend trusts Vault's answer for the public key and signature length only.
+
+Still open after this round: resource servers other than orders-api use per-process DPoP
+replay stores unless wired to Redis; the audit chain has no external anchor (ADR 0011).

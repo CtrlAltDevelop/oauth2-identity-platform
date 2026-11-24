@@ -1149,7 +1149,7 @@ A VPS with Docker Compose + Let's Encrypt (Traefik ACME); run an online demo (wi
 - [x] DPoP in `/token`, refresh and `resource_guard` + nonce + replay store
 - [x] PAR, `iss` in response, `resource` ⇒ `aud`
 - [x] Per-client `require_dpop/require_par`
-- [ ] DPoP tests (replay, htm/htu, ath, jkt): **deferred**; checked by smoke run only
+- [x] DPoP tests (replay, htm/htu, ath, jkt) in `services/idp/tests/security/test_dpop_and_par.py` (written late; not committed with the feature)
 - [x] **Attack/defense demo** (§22): D1, D2, D5 scripted; see `docs/demo-attack-defense.md`
 **Output:** a stolen token is useless (`make demo-attack N=1`); recorded GIF/video not made.
 
@@ -1165,7 +1165,10 @@ A VPS with Docker Compose + Let's Encrypt (Traefik ACME); run an online demo (wi
 - [x] **App lifecycle (§28):** add app, approve/suspend, secret rotation, two-phase remove, user-side "remove access"
 - [x] Security hardening from §29: admin step-up, two-person actions, CSRF + Origin check, admin host/IP limits, secret scanning (gitleaks in CI); KMS option **not built**
 - [x] Dynamic Client Registration (+RFC 7592) at `/oidc/register` (initial access token = admin bearer; new clients start `pending`)
-- [ ] (Optional, not built) mTLS client auth, `tenant_id`, KMS keystore backend, §30 extensions
+- [x] mTLS client auth (RFC 8705, pinned thumbprints behind a trusted proxy) with certificate-bound tokens
+- [x] `tenant_id` scoping on users and clients (not full multi-tenancy, see ADR 0014)
+- [x] KMS option: Vault Transit keystore backend (`IDP_KEYSTORE=vault`; verified against a mock of the API only)
+- [x] §30 extensions built: RAR (E1), JAR + `fapi2` profile subset (E2), webhooks (E5), upstream social login (E6, mock only), risk-based sign-in (E7), privacy export/erasure (E8), SDKs (E9), Helm/Terraform examples (E10, unvalidated). Not built: nothing left from E1 to E10 except what ADR 0014 lists as limits
 - [x] Load test and benchmark (`docs/benchmark.md`)
 - [x] Threat model, all ADRs (0001–0013)
 

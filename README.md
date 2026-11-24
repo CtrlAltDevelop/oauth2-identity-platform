@@ -19,6 +19,7 @@ It comes with two sample resource servers, a shared verification library and dem
 | Request security | Pushed Authorization Requests (9126), per-client `require_par` |
 | Delegation | Token Exchange (8693) with policies and an `act` chain; device authorization (8628) |
 | Users | argon2id, TOTP + recovery codes, WebAuthn passkeys, e-mail verification and reset, progressive lockout, new-device alerts |
+| Platform | mTLS (8705) and certificate-bound tokens, signed request objects (JAR) and `authorization_details` (RAR), `fapi2` client profile (subset), signed webhooks, upstream social login, risk-based sign-in, privacy export/erasure, tenant scoping, Vault Transit keystore |
 | Registration | Dynamic Client Registration (7591) and management (7592), clients held `pending` until approved |
 | Operations | hash-chained audit log, two-person approvals, key rotation/revoke, app lifecycle (secret rotation, two-phase delete), Prometheus metrics, OpenTelemetry traces |
 
@@ -52,6 +53,7 @@ then http://localhost:8000/panel.
 services/idp          the authorization server (api → services → domain/infra)
 services/orders_api   sample resource server (also delegates to notify-api)
 services/notify_api   resource server that accepts only delegated tokens
+libs/idp_client       Python client (PKCE, DPoP, PAR); sdks/typescript is the JS twin
 libs/resource_guard   token + DPoP verification and revocation checks for APIs
 clients/demo_web      sample web client (PKCE, logout, back-channel receiver)
 clients/demo_cli      device-flow CLI
@@ -86,7 +88,8 @@ model, is the next piece of work, and `make check` will not gate on coverage unt
 
 - Educational and unaudited; OpenID conformance is prepared but **not run** ([docs/conformance](docs/conformance/README.md)).
 - Single region, one Postgres, one Redis; lite mode rate limits and replay stores are per process.
-- No SAML, LDAP/SCIM, KMS/HSM keystore, mTLS client auth or multi-tenancy.
+- No SAML or LDAP/SCIM. Multi-tenancy is scoping only (users, clients), not per-tenant keys, branding or row-level security.
+- Verified only against mocks or by smoke run: the Vault keystore (mock of the Transit API), upstream social login (mock provider), mTLS (a generated certificate, no real TLS terminator). The Helm chart and Terraform module are unvalidated.
 - Admin plane is separated by Host/IP middleware, not by a second listener process.
 - Anomaly detection is one heuristic (unknown device ⇒ e-mail), not risk scoring.
 - Performance: about 40 token requests/s per process with `client_secret_basic`, bounded by Argon2 ([docs/benchmark.md](docs/benchmark.md)).

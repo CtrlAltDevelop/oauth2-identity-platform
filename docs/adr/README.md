@@ -17,5 +17,6 @@ Template: Context → Decision → Alternatives → Consequences → Status.
 | [0011](0011-audit-hash-chain.md) | Audit log with a hash chain | Accepted |
 | [0012](0012-monorepo-layout-and-resource-guard.md) | Monorepo layout and the `resource_guard` library | Accepted |
 | [0013](0013-lite-mode-sqlite.md) | Lite mode: SQLite and in-memory replay store | Accepted |
+| [0014](0014-optional-platform-extensions.md) | Optional platform extensions and how far each is verified | Accepted |
 
 All ADRs listed in `PROJECT_SPEC.md` §23.2 are written.

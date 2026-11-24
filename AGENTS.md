@@ -6,7 +6,7 @@ Canonical instructions for coding agents. `PROJECT_SPEC.md` is the design source
 OAuth2/OIDC Authorization Server ("IdP") in Python 3.12+, FastAPI, SQLAlchemy 2 async, PostgreSQL 16, Redis 7. Layering: `api → services → domain/infra`, no reverse imports. Protocol logic must be testable without HTTP.
 
 ## Status
-Phases 0 and 1 done. Phases 2 to 8 built; Phase 9 partly (docs, README, article draft; video, hosted demo not done). **Automated tests for phases 2 to 8 are deferred** (flows were smoke-verified by hand): writing `tests/security/` for every control in `docs/threat-model.md` is the next piece of work, plus fixing four stale tests (`test_other_grants_are_not_supported_yet`, two `test_guard.py` challenge-header tests). OpenID conformance is prepared, not run. Track progress in `PROJECT_SPEC.md` §21.
+All phases are built. Phase 9 is partly done: README, docs, article draft; the demo video, hosted demo and the OpenID conformance run are not (they need things this environment lacks). Optional extensions (mTLS, tenant scoping, RAR/JAR/fapi2, webhooks, social login, risk, privacy, Vault keystore, SDKs, Helm/Terraform) are built; ADR 0014 says how far each is verified (several only against mocks). Security tests for phases 3 to 8 exist in `services/idp/tests/security/` (written after the features, committed separately); newer extensions (mTLS, tenants, RAR/JAR, webhooks, federation, risk, privacy, Vault, SDKs) have smoke verification only. Track progress in `PROJECT_SPEC.md` §21.
 
 ## Commands
 - `make install` — `uv sync` + pre-commit hooks

@@ -115,7 +115,7 @@ async def register(request: Request, db: Db, principal: Initial) -> Response:
     payload = {
         **_metadata(loaded, request),
         "registration_access_token": token,  # shown once
-        "client_secret_expires_at": 0,
+        "client_secret_expires_at": 0,  # nosec B105 - RFC 7591: 0 means the secret does not expire
     }
     if secret:
         payload["client_secret"] = secret
