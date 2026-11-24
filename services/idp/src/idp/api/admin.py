@@ -18,6 +18,7 @@ from idp.services.admin import AdminError, AdminService, NewClient
 router = APIRouter(prefix="/admin")
 READ, CLIENTS = "idp:admin:read", "idp:admin:clients"
 MAX_PAGE = 100
+MAX_OFFSET = 1_000_000  # also keeps the value inside a database integer
 MAX_IDEM_KEY = 128
 IDEM_TTL = 24 * 3600
 Db = Annotated[AsyncSession, Depends(get_session)]
@@ -180,7 +181,7 @@ async def list_clients(
     status: str | None = None,
     tenant_id: str | None = None,
     limit: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 50,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    offset: Annotated[int, Query(ge=0, le=MAX_OFFSET)] = 0,
 ) -> JSONResponse:
     clients = await _service(request, db, principal).list_clients(status, limit, offset, tenant_id)
     return JSONResponse({"items": [_client_json(c) for c in clients]})

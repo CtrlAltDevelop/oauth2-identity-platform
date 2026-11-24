@@ -35,6 +35,21 @@ async def seed(database_url: str) -> None:
         await add_client(
             db, "sdk-svc", ["orders:read"], secret="sdk-test-secret"
         )  # for the SDK tests
+        admin_scopes = [
+            "idp:admin:read",
+            "idp:admin:clients",
+            "idp:admin:keys",
+            "idp:admin:users",
+            "idp:admin:approve",
+        ]
+        await add_resource(db, "idp-admin", admin_scopes)
+        await add_client(
+            db,
+            "fuzz-admin",
+            admin_scopes,
+            secret="fuzz-admin-secret",
+            grant_types=("client_credentials",),
+        )
     await engine.dispose()
 
 

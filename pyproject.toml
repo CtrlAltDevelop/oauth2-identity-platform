@@ -29,6 +29,7 @@ dev = [
   "playwright>=1.65.2",
   "axe-playwright-python>=0.1.9",
   "bcrypt>=5.0.0",
+  "schemathesis>=4.34.2",
 ]
 
 [tool.uv.workspace]

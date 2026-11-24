@@ -34,6 +34,7 @@ from idp.services.admin_actions import ApprovalError, Outcome
 from idp.services.panel import collect_stats
 
 router = APIRouter(prefix="/admin")
+MAX_SEQ = 2**62  # audit sequence numbers fit a signed 64-bit column
 KEYS, USERS, APPROVE = "idp:admin:keys", "idp:admin:users", "idp:admin:approve"
 KeyAdmin = Annotated[Principal, Depends(require(KEYS))]
 UserAdmin = Annotated[Principal, Depends(require(USERS))]
@@ -90,7 +91,7 @@ async def audit(  # noqa: PLR0913
     action: str | None = None,
     actor: str | None = None,
     limit: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 50,
-    before: int | None = None,
+    before: Annotated[int | None, Query(ge=1, le=MAX_SEQ)] = None,
 ) -> JSONResponse:
     rows = await AuditRepository(db).search(action, actor, limit, before)
     items = [

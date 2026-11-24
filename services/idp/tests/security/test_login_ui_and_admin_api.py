@@ -350,3 +350,28 @@ async def test_tracing_can_be_switched_on_without_breaking_requests(world: World
     assert (await world.http().get("/healthz")).status_code == 200
     provider = trace.get_tracer_provider()
     provider.shutdown()  # type: ignore[attr-defined]  # no exporter retries left running
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/admin/clients?offset=99999999999999999999999", "/admin/audit?before=99999999999999999999999",
+     "/admin/clients?limit=-1", "/admin/audit?limit=100000", "/admin/audit?before=0"],
+)  # fmt: skip
+async def test_oversized_paging_values_are_a_client_error_never_a_server_error(
+    world: World, path: str
+) -> None:
+    response = await world.http().get(path, headers=await admin(world))
+
+    assert (
+        response.status_code == 422
+    )  # found by fuzzing: these used to overflow the database integer
+
+
+async def test_the_panel_audit_page_survives_a_huge_before_value(world: World) -> None:
+    from world import enrol_and_sign_in_with_mfa  # noqa: PLC0415
+
+    browser, _, _ = await enrol_and_sign_in_with_mfa(world, "ada@example.test", admin=True)
+
+    response = await browser.get("/panel/audit?before=99999999999999999999999999")
+
+    assert response.status_code == 200

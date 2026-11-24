@@ -26,6 +26,7 @@ Db = Annotated[AsyncSession, Depends(get_session)]
 ADMIN_ROLE = "admin"
 EXPIRED = "The form expired. Reload the page and try again."
 PAGE = 50
+MAX_SEQ_DIGITS = 18  # keeps the value inside a signed 64-bit database integer
 ACTIONS = {"approve", "suspend", "resume", "restore"}
 DESTRUCTIVE = {"suspend"}
 
@@ -140,7 +141,8 @@ async def audit(request: Request, db: Db) -> Response:
     if (denied := denied_response(admin)) is not None:
         return denied
     params = request.query_params
-    before = int(params["before"]) if params.get("before", "").isdigit() else None
+    raw_before = params.get("before", "")
+    before = int(raw_before) if raw_before.isdigit() and len(raw_before) <= MAX_SEQ_DIGITS else None
     rows = await AuditRepository(db).search(
         params.get("action") or None, params.get("actor") or None, PAGE, before
     )

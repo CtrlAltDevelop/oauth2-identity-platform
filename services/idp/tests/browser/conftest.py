@@ -26,6 +26,8 @@ def server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
         "IDP_DATABASE_URL": f"sqlite+aiosqlite:///{tmp / 'b.db'}",
         "IDP_MASTER_KEY": base64.b64encode(os.urandom(32)).decode(),
         "IDP_REDIS_URL": "",
+        "IDP_TOKEN_RATE_LIMIT_PER_IP": "100000",
+        "IDP_TOKEN_RATE_LIMIT_PER_CLIENT": "100000",
         "IDP_LOGIN_RATE_LIMIT_PER_MINUTE": "1000",  # one user signs in many times in a minute here
         "IDP_CLEANUP_INTERVAL": "0",
         "IDP_WEBHOOK_INTERVAL": "0",
