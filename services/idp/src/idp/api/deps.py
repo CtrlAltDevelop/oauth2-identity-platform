@@ -40,6 +40,7 @@ from idp.services.keys import KeyService
 from idp.services.logout import LogoutService
 from idp.services.mfa import MfaService
 from idp.services.passkeys import PasskeyService
+from idp.services.privacy import PrivacyService
 from idp.services.revocation import AccessTokenDecoder, RevocationService
 from idp.services.sessions import SessionService
 from idp.services.token import TokenPolicy, TokenService
@@ -239,3 +240,12 @@ def approval_service(request: Request, session: AsyncSession, actor: str) -> App
 
 def webhook_service(request: Request, session: AsyncSession) -> WebhookService:
     return WebhookService(session, request.app.state.settings.master_key_bytes)
+
+
+def privacy_service(request: Request, session: AsyncSession) -> PrivacyService:
+    return PrivacyService(
+        session,
+        session_service(request, session),
+        audit_service(request, session),
+        webhook_service(request, session),
+    )

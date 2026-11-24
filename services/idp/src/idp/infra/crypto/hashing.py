@@ -46,3 +46,9 @@ async def burn_verification_time_async(secret: str) -> None:
 
 async def hash_secret_async(secret: str) -> str:
     return await asyncio.get_running_loop().run_in_executor(_pool, hash_secret, secret)
+
+
+def hash_identifier(value: str) -> str:
+    """Stable, non-reversible tag for an identifier (an e-mail) that must appear in audit rows:
+    lets investigators correlate attempts without storing the address (and survive erasure)."""
+    return "h:" + hashlib.sha256(value.strip().lower().encode()).hexdigest()[:16]

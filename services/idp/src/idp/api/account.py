@@ -9,9 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from idp.api.deps import (
     account_mail_service,
+    audit_service,
     get_session,
     mfa_service,
     passkey_service,
+    privacy_service,
 )
 from idp.api.login_mfa import read_json_body
 from idp.api.web_common import (
@@ -27,7 +29,14 @@ from idp.infra.crypto.hashing import verify_secret_async
 from idp.infra.db.repos_auth import UserRepository
 from idp.infra.db.repos_mfa import PasskeyRepository
 from idp.services.panel import is_fresh
-from idp.web.support import csrf_header_ok, read_form, render, see_other
+from idp.web.support import (
+    SID_COOKIE,
+    clear_cookie,
+    csrf_header_ok,
+    read_form,
+    render,
+    see_other,
+)
 
 router = APIRouter()
 Db = Annotated[AsyncSession, Depends(get_session)]
@@ -212,3 +221,44 @@ async def passkey_register(request: Request, db: Db) -> Response:
     if not await passkey_service(request, db).register(user, session.id, credential, name):
         return JSONResponse({"error": "invalid"}, status_code=400)
     return JSONResponse({"ok": True})
+
+
+@router.get("/account/privacy")
+async def privacy_page(request: Request, db: Db) -> Response:
+    user = await signed_in_user(request, db)
+    if user is None:
+        return see_other("/account/login")
+    return render(request, "account_privacy.html", {"notice": request.query_params.get("notice")})
+
+
+@router.get("/account/privacy/export")
+async def privacy_export(request: Request, db: Db) -> Response:
+    user = await signed_in_user(request, db)
+    if user is None or not await _recent_sign_in(request, db):
+        return see_other("/account/login")
+    data = await privacy_service(request, db).export(user.id)
+    await audit_service(request, db).record("user.exported", ("user", str(user.id)))
+    return JSONResponse(
+        data,
+        headers={
+            "Content-Disposition": 'attachment; filename="my-data.json"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.post("/account/privacy/delete")
+async def privacy_delete(request: Request, db: Db) -> Response:
+    form, user, failure = await form_user(request, db)
+    if failure is not None or form is None or user is None:
+        return failure or see_other("/account/login")
+    if form.get("confirm") != "DELETE" or not await _reauthenticated(
+        user, form.get("password", "")
+    ):
+        return see_other("/account/privacy?notice=not-confirmed")
+    if not await _recent_sign_in(request, db):
+        return see_other("/account/login")
+    await privacy_service(request, db).erase(user.id)
+    response = see_other("/account/login")
+    clear_cookie(response, request.app.state.settings, SID_COOKIE)
+    return response

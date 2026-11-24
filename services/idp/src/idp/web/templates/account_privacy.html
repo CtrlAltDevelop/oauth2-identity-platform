@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Your data{% endblock %}
+{% block content %}
+<h1>Your data</h1>
+{% if notice == 'not-confirmed' %}<p class="error" role="alert">Type DELETE and your password to confirm.</p>{% endif %}
+<p><a class="button" href="/account/privacy/export">Download my data (JSON)</a></p>
+<p class="muted">Profile, app grants, sessions, second factors and recent activity. Needs a sign-in from the last 5 minutes.</p>
+<h2>Delete my account</h2>
+<p class="muted">Removes your credentials, grants and sessions and clears your name and address. Security records keep an anonymous id.</p>
+<form method="post" action="/account/privacy/delete">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password">
+  <label for="confirm">Type DELETE</label><input id="confirm" name="confirm" type="text" autocomplete="off" required>
+  <button type="submit" class="secondary">Delete account</button>
+</form>
+<footer><a href="/account/security">Security</a> · <a href="/account/sessions">Sessions</a></footer>
+{% endblock %}

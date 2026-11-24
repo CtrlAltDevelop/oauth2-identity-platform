@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     # RFC 9396 authorization_details types accepted (comma separated). Empty: RAR is off.
     rar_types: str = ""
     webhook_interval: int = Field(default=10, ge=0)  # seconds between deliveries; 0 disables
+    risk_block_score: int = Field(default=60, ge=0)  # 0 turns risk blocking off
     admin_host: str = ""  # when set, /panel and /admin answer only on this Host
     admin_allowed_ips: str = ""  # comma separated CIDRs allowed to reach the admin plane
     login_rate_limit_per_minute: int = Field(default=5, gt=0)  # email + IP (§13.5)

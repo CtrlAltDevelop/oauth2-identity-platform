@@ -24,9 +24,11 @@ from idp.api.web_common import (
     leave,
     pending,
     respond,
+    risk_gate,
     users_service,
 )
 from idp.domain.entities import ACR_PWD
+from idp.infra.crypto.hashing import hash_identifier
 from idp.infra.db.repositories import ClientRepository
 from idp.infra.metrics import LOGINS
 from idp.services.authorize import (
@@ -188,7 +190,10 @@ async def password_submit(request: Request, db: Db) -> Response:
         log.warning("login.failed", ip=ip)
         LOGINS.labels("failure").inc()
         await audit_service(request, db).record(
-            "login.failed", ("user", view.login_email), "failure", client_id=view.client.client_id
+            "login.failed",
+            ("email", hash_identifier(view.login_email)),
+            "failure",
+            client_id=view.client.client_id,
         )
         context = {
             "client": view.client,
@@ -196,8 +201,13 @@ async def password_submit(request: Request, db: Db) -> Response:
             "error": "Incorrect email or password.",
         }
         return render(request, "login_password.html", context, 401)
-    if await mfa_service(request, db).has_second_factor(user.id):
+    has_factor = await mfa_service(request, db).has_second_factor(user.id)
+    if has_factor:
         return await begin_mfa(request, user.id, account=False)
+    risky = await risk_gate(request, db, user, has_factor=False)
+    if risky is not None:
+        context = {"client": view.client, "email": view.login_email, "error": risky}
+        return render(request, "login_password.html", context, 401)
     return await finish_login(request, db, user.id, (("pwd",), ACR_PWD))
 
 

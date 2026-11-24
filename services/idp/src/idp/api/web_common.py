@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from idp.api.deps import audit_service, authorize_service, session_repository, session_service
-from idp.domain.entities import ACR_PWD, SsoSession
+from idp.domain.entities import ACR_PWD, SsoSession, User
 from idp.infra.db.repos_auth import UserRepository
 from idp.infra.metrics import LOGINS
 from idp.services.anomaly import alert_if_new_device
@@ -21,6 +21,7 @@ from idp.services.authorize import (
     AuthorizeService,
     Step,
 )
+from idp.services.risk import assess
 from idp.services.users import UserService
 from idp.web.support import (
     AUTH_REQ_COOKIE,
@@ -243,3 +244,29 @@ async def _note_sign_in(
     await audit_service(request, db).record(
         "login.success", ("user", str(user_id)), details={"amr": list(amr)}
     )
+
+
+async def risk_gate(
+    request: Request, db: AsyncSession, user: User, *, has_factor: bool
+) -> str | None:
+    """None to continue, or the (deliberately vague) message when risk blocks this sign-in."""
+    threshold = request.app.state.settings.risk_block_score
+    sessions = session_repository(db)
+    unknown = await sessions.has_any(user.id) and not await sessions.device_known(
+        user.id, client_ip(request), request.headers.get("user-agent")
+    )
+    risk = assess(unknown, user.failed_login_count)
+    if not risk.blocks(threshold, has_factor):
+        return None
+    await audit_service(request, db).record(
+        "login.risk_blocked", ("user", str(user.id)), "denied",
+        details={"score": risk.score, "reasons": list(risk.reasons)},
+    )  # fmt: skip
+    await request.app.state.mailer.send(
+        user.email,
+        "We blocked a sign-in",
+        "A sign-in from a device we do not know, after several wrong passwords, was blocked. "
+        f"If it was you, reset your password at {request.app.state.settings.issuer}/forgot "
+        "or use a device you have signed in from before.",
+    )
+    return "Incorrect email or password."
