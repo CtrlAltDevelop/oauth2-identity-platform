@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     upstream_client_id: str = ""
     upstream_client_secret: SecretStr = SecretStr("")
     upstream_name: str = "your other account"
+    keystore: str = "local"  # local: keys encrypted under the master key | vault: Vault Transit
+    vault_addr: str = ""
+    vault_token: SecretStr = SecretStr("")
+    vault_key: str = "idp-signing"  # an ecdsa-p256 transit key
     admin_host: str = ""  # when set, /panel and /admin answer only on this Host
     admin_allowed_ips: str = ""  # comma separated CIDRs allowed to reach the admin plane
     login_rate_limit_per_minute: int = Field(default=5, gt=0)  # email + IP (§13.5)
@@ -72,6 +76,16 @@ class Settings(BaseSettings):
     def _master_key_is_valid(cls, value: SecretStr) -> SecretStr:
         parse_master_key(value.get_secret_value())
         return value
+
+    @model_validator(mode="after")
+    def _vault_keystore_needs_vault(self) -> "Settings":
+        if self.keystore not in ("local", "vault"):
+            raise ValueError("IDP_KEYSTORE must be local or vault")
+        if self.keystore == "vault" and not (
+            self.vault_addr and self.vault_token.get_secret_value()
+        ):
+            raise ValueError("IDP_KEYSTORE=vault needs IDP_VAULT_ADDR and IDP_VAULT_TOKEN")
+        return self
 
     @model_validator(mode="after")
     def _mtls_header_needs_trusted_proxies(self) -> "Settings":

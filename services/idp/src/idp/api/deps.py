@@ -64,7 +64,12 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
 
 def key_service(request: Request, session: AsyncSession) -> KeyService:
     state = request.app.state
-    return KeyService(KeyRepository(session), state.settings.master_key_bytes, state.key_cache)
+    return KeyService(
+        KeyRepository(session),
+        state.settings.master_key_bytes,
+        state.key_cache,
+        getattr(state, "vault", None),
+    )
 
 
 def client_authenticator(request: Request, session: AsyncSession) -> ClientAuthenticator:

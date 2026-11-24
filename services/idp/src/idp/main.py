@@ -36,6 +36,7 @@ from idp.config import Settings, get_settings
 from idp.domain.errors import OAuthError
 from idp.infra.backchannel import BackchannelNotifier
 from idp.infra.challenges import ChallengeStore, InMemoryChallengeStore, RedisChallengeStore
+from idp.infra.crypto.vault import VaultTransit
 from idp.infra.db.repositories import KeyRepository
 from idp.infra.db.session import create_all, create_engine, create_sessionmaker
 from idp.infra.denylist import Denylist, InMemoryDenylist, RedisDenylist
@@ -94,6 +95,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.sessionmaker = sessionmaker
         app.state.jti_store = jti_store
         app.state.key_cache = PrivateKeyCache()
+        app.state.vault = (
+            VaultTransit(
+                settings.vault_addr,
+                settings.vault_token.get_secret_value(),
+                settings.vault_key,
+                getattr(app.state, "vault_transport", None),
+            )
+            if settings.keystore == "vault"
+            else None
+        )
 
         async def local_jwks() -> dict[str, Any]:  # the IdP verifies admin tokens against itself
             async with sessionmaker() as jwks_session:
@@ -109,7 +120,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         async with sessionmaker() as session, session.begin():
             await KeyService(
-                KeyRepository(session), settings.master_key_bytes, app.state.key_cache
+                KeyRepository(session),
+                settings.master_key_bytes,
+                app.state.key_cache,
+                app.state.vault,
             ).ensure_active_key()
             await ensure_oidc_resource(session)
         cleanup = (
