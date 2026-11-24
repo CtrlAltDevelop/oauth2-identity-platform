@@ -40,3 +40,32 @@ sequenceDiagram
     IdP-->>CLI: authorization_pending | slow_down | tokens
   end
 ```
+
+```mermaid
+sequenceDiagram
+  participant App
+  participant B as Browser
+  participant IdP
+  participant API as orders-api
+  App->>B: redirect to /authorize (scope orders:write is sensitive, or acr_values=mfa)
+  B->>IdP: GET /authorize
+  IdP-->>B: sign in again, password then second factor
+  alt user has no second factor
+    IdP-->>App: error=unmet_authentication_requirements
+  else
+    IdP-->>App: code, then a token with acr=urn:idp:acr:mfa
+    App->>API: DELETE /orders/{id}
+    API-->>App: 204 (a password-level token gets 401 insufficient_user_authentication)
+  end
+```
+
+```mermaid
+sequenceDiagram
+  participant App
+  participant IdP
+  participant App2 as Other app
+  App->>IdP: POST /token grant=refresh_token (spent token replayed)
+  IdP->>IdP: revoke family + session, deny:sid
+  IdP-->>App: invalid_grant
+  IdP->>App2: POST logout_token (back-channel, vetted IP)
+```

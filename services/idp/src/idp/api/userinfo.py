@@ -27,7 +27,6 @@ def _invalid(error: str = "invalid_token") -> JSONResponse:
     )
 
 
-@router.api_route("/userinfo", methods=["GET", "POST"])
 async def userinfo(
     request: Request, session: Annotated[AsyncSession, Depends(get_session)]
 ) -> JSONResponse:
@@ -82,3 +81,8 @@ async def _binding_ok(request: Request, claims: dict[str, Any], scheme: str, tok
     except DpopError:
         return False
     return True
+
+
+# GET and POST are both required by OIDC Core §5.3.1; two names keep OpenAPI operation ids unique
+router.add_api_route("/userinfo", userinfo, methods=["GET"], name="userinfo_get")
+router.add_api_route("/userinfo", userinfo, methods=["POST"], name="userinfo_post")

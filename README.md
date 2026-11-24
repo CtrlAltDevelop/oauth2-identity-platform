@@ -21,13 +21,14 @@ It comes with two sample resource servers, a shared verification library and dem
 | Users | argon2id, TOTP + recovery codes, WebAuthn passkeys, e-mail verification and reset, progressive lockout, new-device alerts |
 | Platform | mTLS (8705) and certificate-bound tokens, signed request objects (JAR) and `authorization_details` (RAR), `fapi2` client profile (subset), signed webhooks, upstream social login, risk-based sign-in, privacy export/erasure, tenant scoping, Vault Transit keystore |
 | Registration | Dynamic Client Registration (7591) and management (7592), clients held `pending` until approved |
+| Step-up | `acr_values=urn:idp:acr:mfa` and sensitive scopes force a second-factor sign-in; APIs answer `insufficient_user_authentication` |
 | Operations | hash-chained audit log, two-person approvals, key rotation/revoke, app lifecycle (secret rotation, two-phase delete), Prometheus metrics, OpenTelemetry traces |
 
 Decisions are recorded in [docs/adr](docs/adr/README.md); the design source of truth is
 [PROJECT_SPEC.md](PROJECT_SPEC.md). Also: [architecture](docs/architecture.md),
 [flows](docs/flows/README.md), [threat model](docs/threat-model.md),
 [operations runbook](docs/operations.md), [attack/defense demos](docs/demo-attack-defense.md),
-[benchmark](docs/benchmark.md).
+[benchmark](docs/benchmark.md), [testing](docs/testing.md), [OpenAPI](docs/api/openapi.json) (`make openapi`), [ASVS map](docs/asvs-mapping.md).
 
 ## Quick start
 
@@ -74,15 +75,20 @@ A static review of phases 3 to 8 found three HIGH and several MEDIUM issues; all
 most others are fixed, the remainder are listed as open in
 [docs/threat-model.md](docs/threat-model.md). It was not a penetration test.
 
-### Honest status of the tests
+### Tests
 
-Phases 2 to 8 were built with the test suite **deferred by decision**: they were verified by
-manual smoke runs of each flow (refresh rotation and reuse, OIDC and MFA, logout and audit
-chain, DPoP and PAR, token exchange and device flow, approvals and key rotation), not by an
-automated suite. Four existing tests currently fail because they assert the old behaviour
-(`/token` rejecting `authorization_code` and `refresh_token`, and the exact `WWW-Authenticate`
-text). Writing the missing security tests, `tests/security/` for every control in the threat
-model, is the next piece of work, and `make check` will not gate on coverage until it is done.
+231 tests, 88% coverage (gate 80%): unit, security (one test per attack or control, every
+scenario D1 to D15 in [docs/demo-attack-defense.md](docs/demo-attack-defense.md)), integration on
+Postgres, and an end-to-end flow. See [docs/testing.md](docs/testing.md) for the layout and, just as
+important, for what is **not** covered: the Vault keystore, social login and mTLS run against mocks
+only, the Helm/Terraform files and the TypeScript SDK have no automated test, there are no browser
+or accessibility tests, and OpenID conformance has not been run.
+
+### Security review
+
+Three rounds of static review (not a penetration test) found issues that are fixed; what remains
+is listed in [docs/threat-model.md](docs/threat-model.md). A rough ASVS map is in
+[docs/asvs-mapping.md](docs/asvs-mapping.md).
 
 ## Limitations
 

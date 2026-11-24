@@ -36,3 +36,15 @@ testable without HTTP. FastAPI routers only parse, call a service and render.
 - **Admin:** panel and API call the same `AdminActions`; two-person actions park in `approvals`.
 
 Flow diagrams per grant: `docs/flows/`.
+
+## Modules added after the first cut
+| Concern | Where |
+|---|---|
+| Step-up (`acr`) | `services/authorize.py` (login again through MFA, or `unmet_authentication_requirements`), `resource_guard.require_scopes(acr=)` |
+| Federation | `services/federation.py`, `api/federation.py` (one upstream OIDC provider, never links by e-mail) |
+| Webhooks | `services/webhooks.py` (queue in the same transaction, background delivery, HMAC signature) |
+| Keystore backends | `services/keys.py` (local AES-GCM) and `infra/crypto/vault.py` (Vault Transit) |
+| mTLS | `infra/crypto/mtls.py` + `api/token.py` (`request_cert_thumbprint`), enforced in `resource_guard.guard` |
+| Tenants | `tenant_id` on users and clients, checked at sign-in and in every user grant |
+| Privacy | `services/privacy.py`, `/account/privacy` |
+| SDKs | `libs/idp_client` (Python), `sdks/typescript` |

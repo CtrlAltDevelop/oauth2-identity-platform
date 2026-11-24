@@ -1,4 +1,4 @@
-.PHONY: help install up up-prod down logs lint type test test-pg lite seed security check create-admin demo-attack
+.PHONY: help install up up-prod down logs lint type test test-pg lite seed security check create-admin demo-attack openapi
 
 help:
 	@grep -E '^[a-z]+:' Makefile | cut -d: -f1
@@ -43,6 +43,9 @@ demo-attack:  ## usage: make demo-attack N=1 (1 token theft, 2 replay, 5 refresh
 		5) uv run python deploy/scripts/demo_refresh_theft.py ;; \
 		*) uv run python deploy/scripts/demo_attacks.py $(N) ;; \
 	esac
+
+openapi:  ## regenerate docs/api/openapi.json
+	uv run python deploy/scripts/export_openapi.py
 
 down:
 	docker compose -f docker-compose.yml -f docker-compose.dev.yml down

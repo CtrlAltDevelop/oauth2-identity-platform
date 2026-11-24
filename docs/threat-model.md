@@ -33,6 +33,7 @@ introspection) · IdP ↔ Postgres/Redis · IdP ↔ client (back-channel logout)
 | T16 | Audit tampering | Hash chain, verify endpoint | Built; tail rewrite by a DB-write attacker not covered (ADR 0011) |
 | T17 | Leaked client secret | Prefix `idp_cs_` for scanners; rotation with 24 h grace; old-secret use logged | Built |
 | T18 | Zombie app keeps tokens | Delete ⇒ refresh revoked, client sessions ended, `deny:client`, introspection inactive | Built |
+| T22 | Sensitive action with a password-only token | `acr_values` / sensitive scopes force MFA; APIs demand `acr` and answer `insufficient_user_authentication` | Built |
 | T19 | Over-broad service delegation | Token exchange policies, scope intersection, short TTL, `act` chain depth limit | Built |
 | T20 | Device-code phishing/brute force | Unambiguous code alphabet, 8 chars, per-user rate limit, confirmation page with client card | Built |
 | T21 | Denial of service | Body size caps, per-IP and per-client rate limits, bounded Argon2 pool | Partly: single-node limiter, no gateway |
