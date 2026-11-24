@@ -241,3 +241,18 @@ async def test_removing_app_access_revokes_its_refresh_tokens(world: World) -> N
     )
 
     assert after.status_code == 400
+
+
+async def test_internal_targets_are_refused_unless_the_operator_allowlisted_the_network() -> None:
+    from idp.infra.backchannel import _pin_public_address, parse_networks  # noqa: PLC0415
+
+    internal = "https://172.20.0.5/backchannel-logout"
+
+    assert await _pin_public_address(internal) is None  # default: public addresses only
+    assert await _pin_public_address(internal, parse_networks("172.16.0.0/12")) is not None
+    assert await _pin_public_address("https://10.0.0.5/x", parse_networks("172.16.0.0/12")) is None
+    assert (
+        await _pin_public_address("https://169.254.169.254/x", parse_networks("172.16.0.0/12"))
+        is None
+    )
+    assert parse_networks("") == () and len(parse_networks("10.0.0.0/8, 192.168.0.0/16")) == 2

@@ -48,6 +48,8 @@ services:
     restart: "no"
     environment:
       IDP_SMTP_HOST: mailpit
+      # the demo apps are reached by service name on the compose network (private addresses)
+      IDP_EGRESS_ALLOWED_NETWORKS: 172.16.0.0/12,10.0.0.0/8,192.168.0.0/16
       IDP_METRICS_TOKEN: dev-metrics-token
       IDP_OTEL_ENDPOINT: http://jaeger:4318/v1/traces
       IDP_LOG_LEVEL: DEBUG

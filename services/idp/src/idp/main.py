@@ -34,7 +34,7 @@ from idp.api import (
 from idp.bootstrap import ensure_oidc_resource
 from idp.config import Settings, get_settings
 from idp.domain.errors import OAuthError
-from idp.infra.backchannel import BackchannelNotifier
+from idp.infra.backchannel import BackchannelNotifier, parse_networks
 from idp.infra.challenges import ChallengeStore, InMemoryChallengeStore, RedisChallengeStore
 from idp.infra.crypto.vault import VaultTransit
 from idp.infra.db.repositories import KeyRepository
@@ -89,7 +89,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             else LogMailer()
         )
         app.state.mailer = DeferredMailer(mailer)
-        app.state.notifier = BackchannelNotifier()
+        app.state.notifier = BackchannelNotifier(parse_networks(settings.egress_allowed_networks))
         app.state.nonces = DpopNonces(settings.master_key_bytes)
         app.state.rate_limiter = rate_limiter
         app.state.sessionmaker = sessionmaker
@@ -133,7 +133,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         webhook_loop = (
             asyncio.create_task(
-                run_webhook_loop(sessionmaker, settings.master_key_bytes, settings.webhook_interval)
+                run_webhook_loop(
+                    sessionmaker,
+                    settings.master_key_bytes,
+                    settings.webhook_interval,
+                    parse_networks(settings.egress_allowed_networks),
+                )
             )
             if settings.webhook_interval
             else None

@@ -1,4 +1,4 @@
-.PHONY: help install up up-prod down logs lint type test test-pg test-pg-all test-browser test-all lite seed security check create-admin demo-attack openapi
+.PHONY: help install up up-prod down logs lint type test test-pg test-pg-all test-browser test-stack test-all lite seed security check create-admin demo-attack openapi
 
 help:
 	@grep -E '^[a-z]+:' Makefile | cut -d: -f1
@@ -7,31 +7,38 @@ install:
 	uv sync
 	uv run pre-commit install
 
-.env:
-	cp .env.example .env
-	printf '\n' >> .env
+ENV_FILE ?= .env  # `make up ENV_FILE=.dev/stack.env` keeps a throwaway stack apart from your .env
+
+$(ENV_FILE):
+	mkdir -p $(dir $@)
+	cp .env.example $@
+	printf '\n' >> $@
 	perl -pi \
 		-e 's|^IDP_MASTER_KEY=.*|IDP_MASTER_KEY=$(shell openssl rand -base64 32)|;' \
 		-e 's|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(shell openssl rand -hex 24)|;' \
 		-e 's|^REDIS_PASSWORD=.*|REDIS_PASSWORD=$(shell openssl rand -hex 24)|;' \
 		-e 's|^ORDERS_CLIENT_SECRET=.*|ORDERS_CLIENT_SECRET=$(shell openssl rand -hex 24)|;' \
-		-e 's|^DEMO_SESSION_SECRET=.*|DEMO_SESSION_SECRET=$(shell openssl rand -hex 32)|' .env
+		-e 's|^DEMO_SERVICE_SECRET=.*|DEMO_SERVICE_SECRET=$(shell openssl rand -hex 24)|;' \
+		-e 's|^ADMIN_BOOTSTRAP_SECRET=.*|ADMIN_BOOTSTRAP_SECRET=$(shell openssl rand -hex 24)|;' \
+		-e 's|^SEED_USER_PASSWORD=.*|SEED_USER_PASSWORD=$(shell openssl rand -hex 12)|;' \
+		-e 's|^DEMO_SESSION_SECRET=.*|DEMO_SESSION_SECRET=$(shell openssl rand -hex 32)|' $@
 
-DEV = docker compose -f docker-compose.yml -f docker-compose.dev.yml
+PROJECT ?= oauth2-identity-platform  # a different PROJECT gets its own volumes and containers
+DEV = docker compose -p $(PROJECT) --env-file $(ENV_FILE) -f docker-compose.yml -f docker-compose.dev.yml
 
-up: .env  ## development stack (published DB ports, reload)
+up: $(ENV_FILE)  ## development stack (published DB ports, reload)
 	mkdir -p .dev
 	printf "dev-metrics-token" > .dev/metrics-token
 	$(DEV) up -d --build --wait
 
-up-prod: .env  ## production-like stack (no overlay)
-	docker compose up -d --build --wait
+up-prod: $(ENV_FILE)  ## production-like stack (no overlay)
+	docker compose -p $(PROJECT) --env-file $(ENV_FILE) up -d --build --wait
 
 lite:  ## no Docker: SQLite, idp :8000 + orders-api :8001
 	deploy/scripts/lite.sh
 
 seed:  ## seed demo resources/clients into the dev stack
-	set -a; . ./.env; set +a; \
+	set -a; . ./$(ENV_FILE); set +a; \
 	SEED_INTERNAL_URLS=docker IDP_DATABASE_URL=postgresql+asyncpg://$$POSTGRES_USER:$$POSTGRES_PASSWORD@127.0.0.1:$${POSTGRES_PORT:-5432}/$$POSTGRES_DB \
 	uv run python deploy/scripts/seed.py
 
@@ -48,10 +55,10 @@ openapi:  ## regenerate docs/api/openapi.json
 	uv run python deploy/scripts/export_openapi.py
 
 down:
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml down
+	$(DEV) down -v
 
 logs:
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f idp
+	$(DEV) logs -f idp
 
 lint:
 	uv run ruff check . && uv run ruff format --check .
@@ -64,6 +71,9 @@ test:
 
 test-browser:  ## browser tests: real server + system Chrome, axe accessibility scans, passkeys
 	uv run pytest -m browser --no-cov -o addopts="" services/idp/tests/browser
+
+test-stack:  ## end-to-end tests against the real compose stack: make up && make seed first
+	uv run pytest -m stack --no-cov -o addopts="" tests_stack
 
 test-all:  ## everything: default suite, browser, and the whole suite on Postgres
 	$(MAKE) test test-browser test-pg-all

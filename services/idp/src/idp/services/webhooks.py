@@ -21,7 +21,7 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from idp.infra.backchannel import _pin_public_address
+from idp.infra.backchannel import IPNetwork, _pin_public_address
 from idp.infra.crypto.keystore import seal, unseal
 from idp.infra.db import models
 from idp.infra.db.repositories import aware
@@ -98,7 +98,10 @@ class WebhookService:
 
 
 async def deliver_due(
-    sessionmaker: async_sessionmaker[AsyncSession], master_key: bytes, now: datetime | None = None
+    sessionmaker: async_sessionmaker[AsyncSession],
+    master_key: bytes,
+    now: datetime | None = None,
+    allowed_networks: tuple[IPNetwork, ...] = (),
 ) -> int:
     """Send what is due. Returns how many deliveries were attempted."""
     now = now or datetime.now(UTC)
@@ -118,7 +121,7 @@ async def deliver_due(
             if endpoint is None or not endpoint.active:
                 delivery.status = "failed"
                 continue
-            status = await _post(endpoint, delivery, master_key)
+            status = await _post(endpoint, delivery, master_key, allowed_networks)
             delivery.attempts += 1
             delivery.last_status = status
             if status is not None and 200 <= status < 300:  # noqa: PLR2004
@@ -133,9 +136,12 @@ async def deliver_due(
 
 
 async def _post(
-    endpoint: models.WebhookEndpoint, delivery: models.WebhookDelivery, key: bytes
+    endpoint: models.WebhookEndpoint,
+    delivery: models.WebhookDelivery,
+    key: bytes,
+    allowed_networks: tuple[IPNetwork, ...] = (),
 ) -> int | None:
-    target = await _pin_public_address(endpoint.url)
+    target = await _pin_public_address(endpoint.url, allowed_networks)
     if target is None:
         return None  # an internal address is never delivered to (SSRF)
     pinned_url, host_header, sni = target
@@ -157,12 +163,15 @@ async def _post(
 
 
 async def run_webhook_loop(
-    sessionmaker: async_sessionmaker[AsyncSession], master_key: bytes, interval: int
+    sessionmaker: async_sessionmaker[AsyncSession],
+    master_key: bytes,
+    interval: int,
+    allowed_networks: tuple[IPNetwork, ...] = (),
 ) -> None:
     while True:
         await asyncio.sleep(interval)
         try:
-            await deliver_due(sessionmaker, master_key)
+            await deliver_due(sessionmaker, master_key, allowed_networks=allowed_networks)
         except Exception:  # keep the loop alive; the next tick retries
             log.exception("webhook.loop_failed")
 

@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     vault_addr: str = ""
     vault_token: SecretStr = SecretStr("")
     vault_key: str = "idp-signing"  # an ecdsa-p256 transit key
+    # Internal networks the IdP may call for back-channel logout and webhooks, e.g. the cluster
+    # or compose network of your apps. Empty: only public addresses (SSRF protection).
+    egress_allowed_networks: str = ""
     admin_host: str = ""  # when set, /panel and /admin answer only on this Host
     admin_allowed_ips: str = ""  # comma separated CIDRs allowed to reach the admin plane
     login_rate_limit_per_minute: int = Field(default=5, gt=0)  # email + IP (§13.5)

@@ -76,7 +76,7 @@ async def _exists(session, column, value) -> bool:  # type: ignore[no-untyped-de
 async def _seed_service_client(session) -> None:  # type: ignore[no-untyped-def]
     if await _exists(session, models.Client.client_id, "demo-service"):
         return
-    secret = secrets.token_urlsafe(32)
+    secret = os.environ.get("DEMO_SERVICE_SECRET") or secrets.token_urlsafe(32)
     await add_client(
         session,
         "demo-service",
@@ -89,7 +89,7 @@ async def _seed_service_client(session) -> None:  # type: ignore[no-untyped-def]
 async def _seed_admin_client(session) -> None:  # type: ignore[no-untyped-def]
     if await _exists(session, models.Client.client_id, "admin-bootstrap"):
         return
-    secret = secrets.token_urlsafe(32)
+    secret = os.environ.get("ADMIN_BOOTSTRAP_SECRET") or secrets.token_urlsafe(32)
     await add_client(
         session,
         "admin-bootstrap",
@@ -170,7 +170,7 @@ async def _seed_users(session) -> None:  # type: ignore[no-untyped-def]
     for email in USERS:
         if await _exists(session, models.User.email, email):
             continue
-        password = secrets.token_urlsafe(18)
+        password = os.environ.get("SEED_USER_PASSWORD") or secrets.token_urlsafe(18)
         await add_user(session, email, password)
         print(f"user {email}: password = {password}  (shown once)")  # noqa: T201
 

@@ -53,11 +53,12 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "SIM"]
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "S105", "S106", "E501"]
 "tests_e2e/**" = ["S101", "S105", "S106", "E501"]
+"tests_stack/**" = ["S101", "S105", "S106", "E501", "PLC0415"]
 
 [tool.mypy]
 strict = true
 python_version = "3.12"
-mypy_path = "clients/demo_web/src:clients/demo_cli/src:libs/idp_client/src:deploy/scripts:services/idp/src:services/idp/tests:libs/resource_guard/src:services/orders_api/src:services/notify_api/src:clients/demo_cli/src"
+mypy_path = "clients/demo_web/src:clients/demo_cli/src:libs/idp_client/src:deploy/scripts:services/idp/src:services/idp/tests:tests_stack:libs/resource_guard/src:services/orders_api/src:services/notify_api/src:clients/demo_cli/src"
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
@@ -75,8 +76,9 @@ testpaths = [
 markers = [
   "integration: needs Docker (real Postgres via testcontainers)",
   "browser: needs Chrome (Playwright drives the system Chrome)",
+  "stack: needs the real compose stack running and seeded (make up, make seed)",
 ]
-addopts = "-m 'not integration and not browser' --cov=idp --cov=resource_guard --cov=orders_api --cov=notify_api --cov=idp_client --cov=demo_web --cov=demo_cli --cov-report=term-missing --cov-fail-under=80"
+addopts = "-m 'not integration and not browser and not stack' --cov=idp --cov=resource_guard --cov=orders_api --cov=notify_api --cov=idp_client --cov=demo_web --cov=demo_cli --cov-report=term-missing --cov-fail-under=80"
 
 [tool.coverage.run]
 concurrency = ["greenlet", "thread"]  # SQLAlchemy async runs queries in greenlets

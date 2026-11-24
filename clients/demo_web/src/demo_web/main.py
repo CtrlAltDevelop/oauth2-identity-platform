@@ -100,7 +100,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="demo-web", docs_url=None, redoc_url=None)
     app.add_middleware(
-        SessionMiddleware, secret_key=cfg.session_secret, same_site="lax", https_only=False
+        SessionMiddleware,
+        secret_key=cfg.session_secret,
+        # cookies are shared across ports on one host: two apps need two cookie names
+        session_cookie=f"session-{cfg.client_id}",
+        same_site="lax",
+        https_only=False,
     )
 
     @app.get("/", response_class=HTMLResponse)
