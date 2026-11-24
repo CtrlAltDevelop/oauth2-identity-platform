@@ -14,7 +14,13 @@ from resource_guard import Principal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from idp.api.admin import MAX_PAGE, Db, Reader, Writer, problem, require
-from idp.api.deps import approval_service, audit_service, get_session, session_service
+from idp.api.deps import (
+    approval_service,
+    audit_service,
+    get_session,
+    session_service,
+    webhook_service,
+)
 from idp.infra.db.repos_admin import (
     ApprovalRepository,
     AuditRepository,
@@ -23,7 +29,7 @@ from idp.infra.db.repos_admin import (
 from idp.infra.db.repos_auth import SessionRepository
 from idp.infra.db.repos_flows import ExchangePolicyRepository
 from idp.infra.db.repositories import KeyRepository
-from idp.services.admin import AdminError, AdminService
+from idp.services.admin import AdminError, AdminService, validate_redirect_uri
 from idp.services.admin_actions import ApprovalError, Outcome
 from idp.services.panel import collect_stats
 
@@ -271,3 +277,49 @@ async def decide(
     except ApprovalError as exc:
         return _problem(exc.status, exc.message)
     return JSONResponse({"status": decision + "d", "message": message})
+
+
+class WebhookIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    url: str = Field(max_length=2048)
+    events: list[str] = Field(min_length=1)
+
+
+@router.get("/webhooks")
+async def webhooks(request: Request, db: Db, principal: Reader) -> JSONResponse:
+    rows = await webhook_service(request, db).list_endpoints()
+    items = [{"id": str(w.id), "url": w.url, "events": w.events, "active": w.active} for w in rows]
+    return JSONResponse({"items": items})  # never the secret
+
+
+@router.post("/webhooks", status_code=201)
+async def create_webhook(
+    body: WebhookIn, request: Request, db: Db, principal: Writer
+) -> JSONResponse:
+    try:
+        validate_redirect_uri(body.url)  # https, or http on loopback
+        endpoint_id, secret = await webhook_service(request, db).register(
+            body.url, body.events, principal.client_id
+        )
+    except AdminError as exc:
+        return problem(exc)
+    except ValueError as exc:
+        return _problem(422, str(exc))
+    await audit_service(request, db).record(
+        "webhook.created", ("admin", principal.client_id), target=("webhook", str(endpoint_id))
+    )
+    return JSONResponse(
+        {"id": str(endpoint_id), "secret": secret},
+        status_code=201,
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.delete("/webhooks/{endpoint_id}", status_code=204)
+async def delete_webhook(
+    endpoint_id: uuid.UUID, request: Request, db: Db, principal: Writer
+) -> JSONResponse:
+    if not await webhook_service(request, db).delete(endpoint_id):
+        return _problem(404, "no such webhook")
+    return JSONResponse(None, status_code=204)

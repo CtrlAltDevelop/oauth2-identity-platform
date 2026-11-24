@@ -13,6 +13,7 @@ from idp.api.deps import (
     authorize_service,
     get_session,
     mfa_service,
+    webhook_service,
 )
 from idp.api.web_common import (
     begin_mfa,
@@ -98,6 +99,7 @@ async def register(request: Request, db: Db) -> Response:
             form.get("email", ""), form.get("password", ""), form.get("display_name", "")
         )
         await account_mail_service(request, db).send_verification(user)
+        await webhook_service(request, db).emit("user.created", {"user_id": str(user.id)})
     except AddressTaken as taken:
         await account_mail_service(request, db).send_already_registered(taken.email)
     except RegistrationError as exc:

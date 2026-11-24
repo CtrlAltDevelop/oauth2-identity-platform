@@ -52,6 +52,7 @@ from idp.middleware import (
 from idp.services.cleanup import run_cleanup_loop
 from idp.services.dpop import DpopNonces
 from idp.services.keys import KeyService, PrivateKeyCache
+from idp.services.webhooks import run_webhook_loop
 from idp.telemetry import setup_tracing
 from idp.web.support import BASE_DIR, SecurityHeadersMiddleware
 
@@ -115,7 +116,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if settings.cleanup_interval
             else None
         )
+        webhook_loop = (
+            asyncio.create_task(
+                run_webhook_loop(sessionmaker, settings.master_key_bytes, settings.webhook_interval)
+            )
+            if settings.webhook_interval
+            else None
+        )
         yield
+        if webhook_loop:
+            webhook_loop.cancel()
         if cleanup:
             cleanup.cancel()
         if redis:

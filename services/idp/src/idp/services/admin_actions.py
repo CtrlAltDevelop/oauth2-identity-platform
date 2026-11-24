@@ -17,6 +17,7 @@ from idp.services.admin import AdminError, AdminService
 from idp.services.audit import AuditService
 from idp.services.keys import KeyService
 from idp.services.sessions import SessionService
+from idp.services.webhooks import WebhookService
 
 APPROVAL_TTL = timedelta(hours=24)
 TWO_PERSON = frozenset(
@@ -54,7 +55,9 @@ class AdminActions:
         sessions: SessionService,
         denylist: Denylist,
         audit: AuditService,
+        webhooks: WebhookService | None = None,
     ) -> None:
+        self._webhooks = webhooks
         self._admin, self._keys, self._policies, self._users = admin, keys, policies, users
         self._sessions, self._denylist, self._audit = sessions, denylist, audit
 
@@ -89,6 +92,8 @@ class AdminActions:
 
     async def _rotate_keys(self, payload: dict[str, Any], actor: str) -> str:
         key = await self._keys.rotate()
+        if self._webhooks is not None:
+            await self._webhooks.emit("key.rotated", {"kid": key.kid})
         return f"New signing key {key.kid} is active."
 
     async def _revoke_key(self, payload: dict[str, Any], actor: str) -> str:
@@ -145,6 +150,8 @@ class AdminActions:
         except AdminError as exc:
             raise ApprovalError(exc.status, exc.message) from exc
         await self._denylist.deny(f"deny:client:{client_id}", CLIENT_DENY_SECONDS)
+        if self._webhooks is not None:
+            await self._webhooks.emit("client.deleted", {"client_id": client_id})
         return "App deleted (restorable for 7 days). Its tokens stop working now."
 
 

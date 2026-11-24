@@ -13,6 +13,7 @@ from idp.infra.db.repositories import ClientRepository
 from idp.infra.denylist import Denylist, sid_key
 from idp.services.audit import AuditService
 from idp.services.keys import KeyService
+from idp.services.webhooks import WebhookService
 
 SID_DENY_SECONDS = 900  # longest an access token can outlive its session
 LOGOUT_TOKEN_TTL = 120
@@ -32,7 +33,9 @@ class SessionService:
         notifier: BackchannelNotifier,
         audit: AuditService,
         issuer: str,
+        webhooks: WebhookService | None = None,
     ) -> None:
+        self._webhooks = webhooks
         self._sessions, self._refresh, self._client_sessions = sessions, refresh, client_sessions
         self._clients, self._denylist, self._keys = clients, denylist, keys
         self._notifier, self._audit, self._issuer = notifier, audit, issuer
@@ -57,6 +60,8 @@ class SessionService:
             details={"reason": reason, "apps": len(client_ids)},
         )
         self._notifier.dispatch(deliveries)
+        if self._webhooks is not None:
+            await self._webhooks.emit("session.revoked", {"sid": sid, "reason": reason})
         return True
 
     async def end_all(self, user_id: uuid.UUID, reason: str, actor: tuple[str, str]) -> int:

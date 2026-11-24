@@ -43,6 +43,7 @@ from idp.services.passkeys import PasskeyService
 from idp.services.revocation import AccessTokenDecoder, RevocationService
 from idp.services.sessions import SessionService
 from idp.services.token import TokenPolicy, TokenService
+from idp.services.webhooks import WebhookService
 
 
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
@@ -182,6 +183,7 @@ def session_service(request: Request, session: AsyncSession) -> SessionService:
         state.notifier,
         audit_service(request, session),
         state.settings.issuer,
+        webhook_service(request, session),
     )
 
 
@@ -230,5 +232,10 @@ def approval_service(request: Request, session: AsyncSession, actor: str) -> App
         session_service(request, session),
         request.app.state.denylist,
         audit,
+        webhook_service(request, session),
     )
     return ApprovalService(ApprovalRepository(session), actions, audit)
+
+
+def webhook_service(request: Request, session: AsyncSession) -> WebhookService:
+    return WebhookService(session, request.app.state.settings.master_key_bytes)
