@@ -1,0 +1,18 @@
+# Example alert rules (spec §17.6).
+groups:
+  - name: idp
+    rules:
+      - alert: RefreshTokenReuse
+        expr: increase(idp_security_events_total{event="refresh_reuse"}[10m]) > 0
+        labels: {severity: page}
+        annotations: {summary: "A spent refresh token was replayed: possible theft"}
+      - alert: LoginFailureSpike
+        expr: sum(rate(idp_logins_total{outcome="failure"}[5m])) > 5
+        for: 5m
+        labels: {severity: warn}
+        annotations: {summary: "Sustained failed sign-ins: credential stuffing?"}
+      - alert: ServerErrors
+        expr: sum(rate(idp_http_requests_total{status=~"5.."}[5m])) > 0.1
+        for: 5m
+        labels: {severity: page}
+        annotations: {summary: "IdP is returning 5xx"}
