@@ -94,21 +94,40 @@ class AdminPlaneMiddleware:
 
 
 class OriginCheckMiddleware:
-    """Defence in depth next to the CSRF token: a browser POST must come from our own origin."""
+    """Defence in depth next to the CSRF token: a browser POST must come from our own origin.
+
+    Browsers send `Sec-Fetch-Site` on every request, and it is the reliable signal: our pages use
+    `Referrer-Policy: no-referrer`, which makes Chrome send `Origin: null` even on same-origin
+    form posts, so `Origin` alone would reject every genuine sign-in. Order of trust:
+    cross-site is refused; same-origin (or user-initiated) is allowed; otherwise fall back to
+    `Origin`/`Referer`, where an explicit `null` is refused and a missing header (a non-browser
+    client) is allowed, the CSRF token still applies.
+    """
 
     def __init__(self, app: ASGIApp, allowed_origins: set[str]) -> None:
         self.app = app
         self._allowed = {o.lower() for o in allowed_origins}
 
+    def _acceptable(self, request: Request) -> bool:
+        site = request.headers.get("sec-fetch-site")
+        if site == "cross-site":
+            return False
+        if site in ("same-origin", "none"):
+            return True
+        origin = request.headers.get("origin") or request.headers.get("referer")
+        if origin is None:
+            return True
+        if origin == "null":
+            return False  # a sandboxed or opaque context, and no Fetch Metadata to vouch for it
+        return _origin(origin) in self._allowed | {_host_origin(request)}
+
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and scope["method"] in UNSAFE_METHODS:
             path = scope["path"]
-            if not path.startswith(MACHINE_PATHS) and not path.startswith("/admin/"):
-                request = Request(scope)
-                origin = request.headers.get("origin") or request.headers.get("referer")
-                if origin and _origin(origin) not in self._allowed | {_host_origin(request)}:
-                    await PlainTextResponse("Forbidden", status_code=403)(scope, receive, send)
-                    return
+            machine = path.startswith(MACHINE_PATHS) or path.startswith("/admin/")
+            if not machine and not self._acceptable(Request(scope)):
+                await PlainTextResponse("Forbidden", status_code=403)(scope, receive, send)
+                return
         await self.app(scope, receive, send)
 
 

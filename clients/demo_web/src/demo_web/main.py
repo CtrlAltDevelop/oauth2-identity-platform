@@ -10,7 +10,7 @@ import json
 import secrets
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode
 
 import httpx
 from fastapi import FastAPI, Request
@@ -57,7 +57,7 @@ def _claims(token: str) -> dict[str, Any]:
 
 
 BACKCHANNEL_EVENT = "http://schemas.openid.net/event/backchannel-logout"
-LOGOUT_TOKEN_TYP = "logout+jwt"  # noqa: S105 - JWT media type
+LOGOUT_TOKEN_TYP = "logout+jwt"  # noqa: S105  # nosec B105 - JWT media type
 
 
 async def _verify_logout_token(cfg: "Settings", token: str) -> dict[str, Any] | None:
@@ -196,8 +196,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/backchannel-logout")
     async def backchannel_logout(request: Request) -> Response:
-        form = await request.form()
-        claims = await _verify_logout_token(cfg, str(form.get("logout_token", "")))
+        # parsed by hand: Starlette's form parser needs an extra package this app does not ship
+        body = parse_qs((await request.body()).decode(errors="replace"))
+        claims = await _verify_logout_token(cfg, body.get("logout_token", [""])[0])
         if claims is None:
             return Response(status_code=400, headers={"Cache-Control": "no-store"})
         revoked_sids.add(str(claims["sid"]))
