@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Demo Web</h1>
+{% if logged_in %}
+<p>You are signed in. <a href="/debug">Token claims</a> · <a href="/orders">My orders</a></p>
+<form method="post" action="/logout"><button type="submit">Sign out</button></form>
+{% else %}
+<p>A public client of the IdP using authorization code + PKCE.</p>
+<a class="button" href="/login">Sign in</a>
+{% endif %}
+{% endblock %}
