@@ -55,15 +55,19 @@ resetting an unverified account wipes its second factors, and a weak new passwor
 the reset token; `initiate_login_uri` is parsed properly and literal private addresses are refused
 for the back-channel logout URI.
 
+Second round, fixed: introspection and exchange subject tokens now require an explicit
+resource-server binding (`clients.audiences_served`) instead of "holds a scope on the API";
+back-channel logout resolves the host at send time and refuses private/link-local addresses;
+primary passkey sign-in no longer reveals which emails have passkeys (discoverable credentials,
+empty allow list); `/device/decision` is rate limited; `IDP_ADMIN_HOST` requires an IP allowlist;
+orders-api can use a shared (Redis) DPoP replay store; the reset audit row names the user.
+
 Open (not fixed):
-- Token exchange scopes come from the policy, not intersected with the subject token's scopes.
-- `/introspect` and subject-token checks treat any client holding a scope on the audience as a
-  resource server; an explicit resource-server binding is missing.
-- Back-channel logout SSRF: hostnames are not resolved/blocked at registration or send time.
-- Admin-plane gate is Host/IP based; behind a proxy it needs `--proxy-headers` and an allowlist.
-- `/login/passkey/options` reveals whether an email has passkeys (credential ids for known users).
+- Token exchange scopes come from the policy, not intersected with the subject token's scopes
+  (by design for scopes like `notify:send` that users never hold; a stricter policy mode is missing).
+- Back-channel logout: a DNS answer can change between the send-time check and the connection
+  (rebinding); an egress proxy or IP pinning closes it.
 - Registration and reset mail have enumeration side channels (message text, timing).
-- Device flow: `failed_lookups` lockout is not wired and `/device/decision` is unthrottled.
-- DPoP replay stores are per process unless a shared store is passed to `resource_guard`; set
-  `public_url` on resource servers.
-- Reset audit rows do not name the user; reset does not send back-channel logout.
+- Device flow: the `failed_lookups` per-code lockout is not wired (unknown codes have no row).
+- Reset does not send back-channel logout to apps.
+- Resource servers other than orders-api use per-process DPoP replay stores unless wired to Redis.

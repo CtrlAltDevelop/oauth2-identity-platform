@@ -19,6 +19,7 @@ It comes with two sample resource servers, a shared verification library and dem
 | Request security | Pushed Authorization Requests (9126), per-client `require_par` |
 | Delegation | Token Exchange (8693) with policies and an `act` chain; device authorization (8628) |
 | Users | argon2id, TOTP + recovery codes, WebAuthn passkeys, e-mail verification and reset, progressive lockout, new-device alerts |
+| Registration | Dynamic Client Registration (7591) and management (7592), clients held `pending` until approved |
 | Operations | hash-chained audit log, two-person approvals, key rotation/revoke, app lifecycle (secret rotation, two-phase delete), Prometheus metrics, OpenTelemetry traces |
 
 Decisions are recorded in [docs/adr](docs/adr/README.md); the design source of truth is
@@ -67,8 +68,8 @@ make test-pg   # integration tests on real Postgres (needs Docker)
 
 ### Security review
 
-A static review of phases 3 to 8 found three HIGH and several MEDIUM issues; the HIGH ones and
-the cheap MEDIUM ones are fixed, the rest are listed as open in
+A static review of phases 3 to 8 found three HIGH and several MEDIUM issues; all HIGH ones and
+most others are fixed, the remainder are listed as open in
 [docs/threat-model.md](docs/threat-model.md). It was not a penetration test.
 
 ### Honest status of the tests
@@ -85,7 +86,7 @@ model, is the next piece of work, and `make check` will not gate on coverage unt
 
 - Educational and unaudited; OpenID conformance is prepared but **not run** ([docs/conformance](docs/conformance/README.md)).
 - Single region, one Postgres, one Redis; lite mode rate limits and replay stores are per process.
-- No SAML, LDAP/SCIM, KMS/HSM keystore, mTLS client auth, Dynamic Client Registration or multi-tenancy.
+- No SAML, LDAP/SCIM, KMS/HSM keystore, mTLS client auth or multi-tenancy.
 - Admin plane is separated by Host/IP middleware, not by a second listener process.
 - Anomaly detection is one heuristic (unknown device ⇒ e-mail), not risk scoring.
 - Performance: about 40 token requests/s per process with `client_secret_basic`, bounded by Argon2 ([docs/benchmark.md](docs/benchmark.md)).

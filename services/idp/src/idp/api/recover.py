@@ -69,14 +69,14 @@ async def reset_submit(request: Request, db: Db) -> Response:
         return error_page(request, EXPIRED, 403)
     token = form.get("token", "")
     try:
-        done = await account_mail_service(request, db).reset_password(
+        user_id = await account_mail_service(request, db).reset_password(
             token, form.get("password", ""), users_service(request, db)
         )
     except RegistrationError as exc:
         return render(request, "reset.html", {"token": token, "error": str(exc)}, 400)
-    if not done:
+    if user_id is None:
         return _message(request, "Link expired", BAD_LINK, 400)
     await audit_service(request, db).record(
-        "password.reset", ("user", "via-email-link"), details={"sessions": "all revoked"}
+        "password.reset", ("user", str(user_id)), details={"sessions": "all revoked"}
     )
     return _message(request, "Password changed", "Sign in again with your new password.")

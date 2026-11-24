@@ -68,6 +68,9 @@ async def device_decision(request: Request, db: Db) -> Response:
     session = await current_session(request, db)
     if failure is not None or form is None or user is None or session is None:
         return failure or await _login_redirect(request)
+    limiter = request.app.state.rate_limiter
+    if not await limiter.allow(f"device-decision:{user.id}", LOOKUPS_PER_MINUTE, WINDOW):
+        return render(request, "device.html", {"error": "Too many attempts. Wait a minute."}, 429)
     code = normalise_user_code(form.get("user_code", ""))
     approve = form.get("decision") == "approve"
     pending = await device_service(request, db).pending(code)

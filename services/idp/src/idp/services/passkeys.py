@@ -18,6 +18,7 @@ from webauthn.helpers.exceptions import WebAuthnException
 from webauthn.helpers.structs import (
     AuthenticatorSelectionCriteria,
     PublicKeyCredentialDescriptor,
+    ResidentKeyRequirement,
     UserVerificationRequirement,
 )
 
@@ -56,7 +57,8 @@ class PasskeyService:
                 PublicKeyCredentialDescriptor(id=p.credential_id) for p in existing
             ],
             authenticator_selection=AuthenticatorSelectionCriteria(
-                user_verification=UserVerificationRequirement.REQUIRED
+                user_verification=UserVerificationRequirement.REQUIRED,
+                resident_key=ResidentKeyRequirement.PREFERRED,  # discoverable: no allow list needed
             ),
         )
         await self._challenges.put(_key("reg", context), options.challenge, CHALLENGE_TTL)
@@ -90,7 +92,8 @@ class PasskeyService:
         return True
 
     async def authentication_options(self, user_id: uuid.UUID | None, context: str) -> str:
-        """Unknown users get the same shape of answer (empty allow list): no enumeration."""
+        """Second factor (user known from the password step): list that user's credentials.
+        Primary sign-in: an empty list for everyone, so the answer never says who has passkeys."""
         known = await self._passkeys.list_for_user(user_id) if user_id else []
         options = generate_authentication_options(
             rp_id=self._rp_id,

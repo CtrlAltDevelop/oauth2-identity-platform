@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy.ext.asyncio import AsyncSession
+from webauthn import base64url_to_bytes
 
 from idp.api.deps import audit_service, get_session, mfa_service, passkey_service
 from idp.api.web_common import (
@@ -126,8 +127,10 @@ async def read_json_body(request: Request) -> dict[str, Any] | None:
 async def passkey_login_options(request: Request, db: Db) -> Response:
     if not csrf_header_ok(request):
         return JSONResponse({"error": "csrf"}, status_code=403)
-    user_id, context, _ = await _passkey_user(request, db)
-    options = await passkey_service(request, db).authentication_options(user_id, context)
+    user_id, context, second_factor = await _passkey_user(request, db)
+    options = await passkey_service(request, db).authentication_options(
+        user_id if second_factor else None, context
+    )
     return Response(options, media_type="application/json", headers={"Cache-Control": "no-store"})
 
 
@@ -137,6 +140,10 @@ async def passkey_login_verify(request: Request, db: Db) -> Response:
         return JSONResponse({"error": "csrf"}, status_code=403)
     credential = await read_json_body(request)
     user_id, context, second_factor = await _passkey_user(request, db)
+    if not second_factor and credential is not None:
+        user_id = _user_from_handle(
+            credential
+        )  # discoverable credential: userHandle names the user
     refused = JSONResponse({"error": "passkey_failed"}, status_code=401)
     if credential is None or user_id is None:
         return refused
@@ -158,6 +165,16 @@ async def passkey_login_verify(request: Request, db: Db) -> Response:
         account=bool(state and state.account),
         as_json=True,
     )
+
+
+def _user_from_handle(credential: dict[str, Any]) -> UUID | None:
+    handle = (credential.get("response") or {}).get("userHandle")
+    if not isinstance(handle, str):
+        return None
+    try:
+        return UUID(bytes=base64url_to_bytes(handle))
+    except ValueError:
+        return None
 
 
 def _is_locked(user: User) -> bool:

@@ -50,6 +50,7 @@ class Client:
     backchannel_logout_uri: str | None = None
     require_dpop: bool = False
     require_par: bool = False
+    serves: frozenset[str] = frozenset()
 
     @property
     def is_active(self) -> bool:

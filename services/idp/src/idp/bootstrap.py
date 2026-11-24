@@ -40,6 +40,7 @@ async def add_client(  # noqa: PLR0913 - explicit keyword args read better than 
     initiate_login_uri: str | None = None,
     post_logout_redirect_uris: tuple[str, ...] = (),
     backchannel_logout_uri: str | None = None,
+    serves: tuple[str, ...] = (),
 ) -> models.Client:
     client = models.Client(
         client_id=client_id,
@@ -53,6 +54,7 @@ async def add_client(  # noqa: PLR0913 - explicit keyword args read better than 
         initiate_login_uri=initiate_login_uri,
         post_logout_redirect_uris=list(post_logout_redirect_uris),
         backchannel_logout_uri=backchannel_logout_uri,
+        audiences_served=list(serves),
     )
     session.add(client)
     await session.flush()

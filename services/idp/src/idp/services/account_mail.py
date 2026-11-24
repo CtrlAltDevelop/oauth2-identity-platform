@@ -1,6 +1,7 @@
 """E-mail verification and password recovery (spec §10.8, §29.4). Tokens are single use."""
 
 import secrets
+import uuid
 from datetime import UTC, datetime, timedelta
 
 from idp.domain.entities import User
@@ -67,22 +68,24 @@ class AccountMailService:
             "If you did not ask for this you can ignore this message.",
         )
 
-    async def reset_password(self, token: str, new_password: str, users: UserService) -> bool:
+    async def reset_password(
+        self, token: str, new_password: str, users: UserService
+    ) -> uuid.UUID | None:
         """Sets the password, then ends every session and refresh family of the account."""
         validate_password(new_password)  # before the token is spent: a typo must not burn it
         now = datetime.now(UTC)
         user_id = await self._tokens.consume("reset", token, now)
         if user_id is None:
-            return False
+            return None
         user = await self._users.get_by_id(user_id)
         if user is None:
-            return False
+            return None
         await users.set_password(user, new_password)
         if not user.email_verified:
             # the account may have been registered (and its factors enrolled) by someone else
             await self._admin_users.wipe_second_factors(user_id)
         await self.revoke_everything(user_id)
-        return True
+        return user_id
 
     async def revoke_everything(self, user_id) -> None:  # type: ignore[no-untyped-def]
         now = datetime.now(UTC)

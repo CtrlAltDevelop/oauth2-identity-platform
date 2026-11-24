@@ -48,6 +48,13 @@ NEXT_STATUS = {
     "restore": ("deleting", "suspended"),  # undo a delete inside the grace period (§28.4)
 }
 DELETABLE = ("pending", "active", "suspended")
+EDITABLE_FIELDS = frozenset(
+    {
+        "name", "logo_uri", "homepage_uri", "tos_uri", "policy_uri", "initiate_login_uri",
+        "redirect_uris", "post_logout_redirect_uris", "backchannel_logout_uri",
+        "require_dpop", "require_par",
+    }
+)  # fmt: skip
 SECRET_GRACE = timedelta(hours=24)  # an old secret keeps working this long after rotation (§28.3)
 
 
@@ -121,11 +128,12 @@ class AdminService:
         self._actor = actor
         self._audit = audit
 
-    async def _note(self, action: str, target: str) -> None:
+    async def _note(self, action: str, target: str, diff: dict[str, Any] | None = None) -> None:
         log.info("admin.action", actor=self._actor, action=action, target=target)
         if self._audit is not None:
+            details = {"via": "admin", **({"diff": diff} if diff else {})}
             await self._audit.record(
-                action, ("admin", self._actor), target=("client", target), details={"via": "admin"}
+                action, ("admin", self._actor), target=("client", target), details=details
             )
 
     async def create_client(self, new: NewClient) -> tuple[models.Client, str | None]:
@@ -260,6 +268,52 @@ class AdminService:
         client.status = target
         await self._note(f"client.{action}", client_id)
         return client
+
+    async def update_client(self, client_id: str, changes: dict[str, Any]) -> models.Client:
+        """Change the editable fields; the audit row carries the before/after of each one."""
+        client = await self.get_client(client_id)
+        if client.status in ("deleting", "deleted"):
+            raise AdminError(409, f"cannot edit a client in status {client.status}")
+        diff: dict[str, Any] = {}
+        for field, value in changes.items():
+            if field not in EDITABLE_FIELDS:
+                raise AdminError(422, f"{field} cannot be changed")
+            before = self._current(client, field)
+            if before == value:
+                continue
+            self._apply(client, field, value)
+            diff[field] = {"before": before, "after": value}
+        if diff:
+            client.updated_at = datetime.now(UTC)
+            await self._db.flush()
+            await self._note("client.updated", client_id, diff)
+        return client
+
+    @staticmethod
+    def _current(client: models.Client, field: str) -> Any:
+        if field == "redirect_uris":
+            return sorted(r.uri for r in client.redirect_uris)
+        return getattr(client, field)
+
+    def _apply(self, client: models.Client, field: str, value: Any) -> None:
+        if field == "redirect_uris":
+            if not value or len(value) > MAX_REDIRECT_URIS:
+                raise AdminError(422, "1 to 10 redirect_uris are required")
+            for uri in value:
+                validate_redirect_uri(uri)
+            client.redirect_uris[:] = [
+                models.ClientRedirectUri(client_pk=client.id, uri=u) for u in dict.fromkeys(value)
+            ]
+            return
+        if field in ("post_logout_redirect_uris",):
+            for uri in value:
+                validate_redirect_uri(uri)
+        if field == "backchannel_logout_uri" and value:
+            validate_redirect_uri(value)
+            _reject_internal_host(value)
+        if field == "initiate_login_uri" and value:
+            validate_redirect_uri(value)
+        setattr(client, field, value)
 
     async def rotate_secret(self, client_id: str) -> str:
         """New secret now; the previous one expires after a grace period so deploys can catch up."""

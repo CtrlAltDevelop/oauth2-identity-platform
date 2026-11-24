@@ -61,6 +61,13 @@ class Settings(BaseSettings):
         return value
 
     @model_validator(mode="after")
+    def _admin_plane_needs_an_allowlist(self) -> "Settings":
+        if self.admin_host and not self.admin_allowed_ips:
+            # the Host header alone is attacker-controlled: it is not an access control
+            raise ValueError("IDP_ADMIN_HOST requires IDP_ADMIN_ALLOWED_IPS")
+        return self
+
+    @model_validator(mode="after")
     def _redis_required_outside_lite(self) -> "Settings":
         if not self.is_lite and not self.redis_url:
             raise ValueError("IDP_REDIS_URL is required unless running in lite (SQLite) mode")

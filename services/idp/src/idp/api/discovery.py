@@ -56,6 +56,7 @@ async def openid_configuration(request: Request) -> JSONResponse:
     body = {
         **_oauth_metadata(issuer),
         "userinfo_endpoint": f"{issuer}/userinfo",
+        "registration_endpoint": f"{issuer}/oidc/register",
         "end_session_endpoint": f"{issuer}/logout",
         "backchannel_logout_supported": True,
         "backchannel_logout_session_supported": True,

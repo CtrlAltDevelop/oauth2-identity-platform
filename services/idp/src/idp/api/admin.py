@@ -1,5 +1,7 @@
 """Admin API, stage A (spec §31): clients, resources, scopes. Bearer token with admin scopes."""
 
+import hashlib
+import json
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Any
 
@@ -16,6 +18,8 @@ from idp.services.admin import AdminError, AdminService, NewClient
 router = APIRouter(prefix="/admin")
 READ, CLIENTS = "idp:admin:read", "idp:admin:clients"
 MAX_PAGE = 100
+MAX_IDEM_KEY = 128
+IDEM_TTL = 24 * 3600
 Db = Annotated[AsyncSession, Depends(get_session)]
 
 
@@ -75,6 +79,36 @@ class ScopeIn(BaseModel):
     is_sensitive: bool = False
 
 
+def client_etag(client: models.Client) -> str:
+    """Changes whenever any editable part of the client does (lost-update protection)."""
+    body = json.dumps(
+        [
+            client.status, client.name, client.logo_uri, client.homepage_uri, client.tos_uri,
+            client.policy_uri, client.initiate_login_uri, client.backchannel_logout_uri,
+            client.post_logout_redirect_uris, client.require_dpop, client.require_par,
+            sorted(r.uri for r in client.redirect_uris),
+        ],
+        sort_keys=True,
+    )  # fmt: skip
+    return f'"{hashlib.sha256(body.encode()).hexdigest()[:32]}"'
+
+
+class ClientPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    logo_uri: str | None = None
+    homepage_uri: str | None = None
+    tos_uri: str | None = None
+    policy_uri: str | None = None
+    initiate_login_uri: str | None = None
+    redirect_uris: list[str] | None = None
+    post_logout_redirect_uris: list[str] | None = None
+    backchannel_logout_uri: str | None = None
+    require_dpop: bool | None = None
+    require_par: bool | None = None
+
+
 def _client_json(client: models.Client) -> dict[str, Any]:
     return {
         "client_id": client.client_id,
@@ -106,6 +140,16 @@ def problem(exc: AdminError) -> JSONResponse:
 async def create_client(
     body: ClientIn, request: Request, db: Db, principal: Writer
 ) -> JSONResponse:
+    idem_key = request.headers.get("idempotency-key")
+    store, store_key = request.app.state.challenges, None
+    if idem_key:
+        if not 1 <= len(idem_key) <= MAX_IDEM_KEY:
+            return problem(AdminError(422, "Idempotency-Key must be 1 to 128 characters"))
+        store_key = f"idem:{principal.client_id}:{idem_key}"
+        seen = await store.get(store_key)
+        if seen is not None:  # a retry: same client back, the secret is never shown twice
+            replay = await _service(request, db, principal).get_client(seen.decode())
+            return JSONResponse(_client_json(replay), headers={"Idempotent-Replay": "true"})
     try:
         client, secret = await _service(request, db, principal).create_client(
             NewClient(**body.model_dump())
@@ -113,6 +157,8 @@ async def create_client(
         loaded = await _service(request, db, principal).get_client(client.client_id)
     except AdminError as exc:
         return problem(exc)
+    if store_key:
+        await store.put(store_key, client.client_id.encode(), IDEM_TTL)
     payload = _client_json(loaded)
     if secret:
         payload["client_secret"] = secret  # shown exactly once
@@ -135,11 +181,30 @@ async def list_clients(
 @router.get("/clients/{client_id}")
 async def get_client(client_id: str, request: Request, db: Db, principal: Reader) -> JSONResponse:
     try:
-        return JSONResponse(
-            _client_json(await _service(request, db, principal).get_client(client_id))
-        )
+        client = await _service(request, db, principal).get_client(client_id)
     except AdminError as exc:
         return problem(exc)
+    return JSONResponse(_client_json(client), headers={"ETag": client_etag(client)})
+
+
+@router.patch("/clients/{client_id}")
+async def patch_client(
+    client_id: str, body: ClientPatch, request: Request, db: Db, principal: Writer
+) -> JSONResponse:
+    """Needs `If-Match` with the ETag from a GET: a stale edit gets 412 instead of overwriting."""
+    service = _service(request, db, principal)
+    expected = request.headers.get("if-match")
+    if not expected:
+        return problem(AdminError(428, "If-Match is required"))
+    try:
+        client = await service.get_client(client_id)
+        if expected != client_etag(client):
+            return problem(AdminError(412, "The client changed since you read it"))
+        client = await service.update_client(client_id, body.model_dump(exclude_unset=True))
+        client = await service.get_client(client_id)
+    except AdminError as exc:
+        return problem(exc)
+    return JSONResponse(_client_json(client), headers={"ETag": client_etag(client)})
 
 
 async def _transition(

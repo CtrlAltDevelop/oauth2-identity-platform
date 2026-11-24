@@ -51,3 +51,14 @@ Another admin needs `--force` and a typed confirmation. Both are audited.
 `IDP_METRICS_TOKEN` enables `/metrics` (bearer). `IDP_OTEL_ENDPOINT` enables OTLP/HTTP tracing.
 The dev stack runs Prometheus (9090), Grafana (3300, dashboard "IdP overview"), Jaeger (16686)
 and Mailpit (8025). Alert rule examples: `deploy/observability/alerts.yml`.
+
+## Behind a proxy
+uvicorn honours `X-Forwarded-For` only from addresses in `FORWARDED_ALLOW_IPS` (default
+`127.0.0.1`). Set it to your proxy's address, never `*` on a listener that is also reachable
+directly: rate limits, audit IPs and the admin allowlist all trust that header. Setting
+`IDP_ADMIN_HOST` now requires `IDP_ADMIN_ALLOWED_IPS` (the Host header alone is not access control).
+
+## Dynamic registration
+`POST /oidc/register` with an admin bearer token (scope `idp:admin:clients`) creates a client in
+status `pending`; approve it in the panel before it works. The response carries a
+`registration_access_token` (shown once) for `GET/PUT/DELETE /oidc/register/{client_id}`.

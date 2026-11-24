@@ -42,6 +42,18 @@ def _revocation_checker(settings: Settings) -> RevocationChecker | None:
     return None
 
 
+def _replay_claim(settings: Settings):  # type: ignore[no-untyped-def]
+    """Shared proof-replay store when Redis is configured, so replicas agree (spec §10.6)."""
+    if not settings.redis_url:
+        return None
+    redis = Redis.from_url(settings.redis_url)
+
+    async def claim(key: str, ttl: int) -> bool:
+        return bool(await redis.set(f"jti:{key}", "1", nx=True, ex=ttl))
+
+    return claim
+
+
 async def _exists(redis: Redis, key: str) -> bool:
     return bool(await redis.exists(key))
 
@@ -55,6 +67,7 @@ def create_app(settings: Settings | None = None, jwks_fetch: Fetcher | None = No
         jwks_fetch,
         revocation=_revocation_checker(settings),
         public_url=settings.public_url or None,
+        dpop_replay=_replay_claim(settings),
     )
     # ponytail: in-memory store keyed by owner (sub); replace with a DB when orders matter.
     store: dict[str, dict[UUID, Order]] = {}

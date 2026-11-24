@@ -55,11 +55,10 @@ class AccessTokenDecoder:
 async def serves_audience(
     client: Client, claims: dict[str, Any], resources: ResourceRepository
 ) -> bool:
-    """The client the token was issued to, or a resource server of the token's audience."""
-    if claims["client_id"] == client.client_id:
-        return True
-    resource = await resources.get_by_identifier(str(claims.get("aud")))
-    return resource is not None and bool(client.allowed_scopes & resource.scopes)
+    """The client the token was issued to, or an explicitly registered resource server of the
+    token's audience. Merely holding a scope on the API does not make a client its server."""
+    del resources  # kept for callers; the binding now lives on the client
+    return claims["client_id"] == client.client_id or str(claims.get("aud")) in client.serves
 
 
 def _looks_like_jwt(token: str) -> bool:

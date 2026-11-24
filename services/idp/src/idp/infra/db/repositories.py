@@ -56,6 +56,7 @@ class ClientRepository:
             backchannel_logout_uri=row.backchannel_logout_uri,
             require_dpop=row.require_dpop,
             require_par=row.require_par,
+            serves=frozenset(row.audiences_served or []),
         )
 
 

@@ -1161,10 +1161,11 @@ A VPS with Docker Compose + Let's Encrypt (Traefik ACME); run an online demo (wi
 
 ### Phase 8 — Operations and polish (weeks 12–13) — BUILT, tests deferred
 - [x] Observability: metrics, dashboard, traces, audit chain (Prometheus, Grafana, Jaeger in the dev stack)
-- [x] Admin API and Panel complete (§31, stage C): keys, users, exchange policies, two-person approvals, step-up on destructive actions (no `ETag/If-Match` or `Idempotency-Key` yet)
+- [x] Admin API and Panel complete (§31, stage C): keys, users, exchange policies, two-person approvals, step-up on destructive actions (`ETag`/`If-Match` on PATCH, `Idempotency-Key` on client create)
 - [x] **App lifecycle (§28):** add app, approve/suspend, secret rotation, two-phase remove, user-side "remove access"
 - [x] Security hardening from §29: admin step-up, two-person actions, CSRF + Origin check, admin host/IP limits, secret scanning (gitleaks in CI); KMS option **not built**
-- [ ] (Optional) mTLS, Dynamic Client Registration (+RFC 7592), `tenant_id`, §30 extensions: **not built**
+- [x] Dynamic Client Registration (+RFC 7592) at `/oidc/register` (initial access token = admin bearer; new clients start `pending`)
+- [ ] (Optional, not built) mTLS client auth, `tenant_id`, KMS keystore backend, §30 extensions
 - [x] Load test and benchmark (`docs/benchmark.md`)
 - [x] Threat model, all ADRs (0001–0013)
 

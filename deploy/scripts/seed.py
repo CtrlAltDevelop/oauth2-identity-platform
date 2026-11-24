@@ -140,6 +140,7 @@ async def _seed_delegation(session) -> None:  # type: ignore[no-untyped-def]
             ["orders:read"],  # serves orders-api: lets it present users' orders tokens
             secret=secret,
             grant_types=(GRANT_TOKEN_EXCHANGE,),
+            serves=("orders-api",),
         )
         print(f"orders-api-svc (token exchange): secret = {secret}  (shown once)")  # noqa: T201
     await ExchangePolicyRepository(session).add(
