@@ -1,0 +1,7 @@
+# Reviewed false positives (gitleaks `generic-api-key` on prose and a test constant). One per line.
+# docs/flows/README.md: sequence-diagram text ("token aud=notify-api, act.sub=...")
+1350b8a12af34988714734fad21f6f324bba4214:docs/flows/README.md:generic-api-key:23
+# services/idp/tests/unit/crypto/test_keystore.py: the literal b"short" used as a corrupt ciphertext
+cec875efcb620ba1564cad85e7fe8ff5bd6d707e:services/idp/tests/unit/crypto/test_keystore.py:generic-api-key:76
+# PROJECT_SPEC.md §10.5: "Output token: aud=notify-api ..." in the token-exchange description
+b28ec6e91206f92e4daf04009ed68cdd2d01cc72:PROJECT_SPEC.md:generic-api-key:647

@@ -148,3 +148,21 @@ def test_the_compose_files_resolve_with_the_example_environment(tmp_path: Path) 
     )
 
     assert result.returncode == 0, result.stderr
+
+
+def test_no_secrets_in_the_history_or_the_tracked_files() -> None:
+    """gitleaks over every commit; reviewed false positives live in .gitleaksignore."""
+    result = docker(
+        "run",
+        "--rm",
+        "-v",
+        f"{ROOT}:/repo:ro",
+        "zricethezav/gitleaks:latest",
+        "detect",
+        "--source",
+        "/repo",
+        "--no-banner",
+        "--redact",
+    )
+
+    assert result.returncode == 0, (result.stdout + result.stderr)[-2000:]
