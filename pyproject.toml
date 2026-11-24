@@ -26,6 +26,8 @@ dev = [
   "pre-commit>=4",
   "asgi-lifespan>=2.1.0",
   "testcontainers[postgres,redis]>=4",
+  "playwright>=1.65.2",
+  "axe-playwright-python>=0.1.9",
 ]
 
 [tool.uv.workspace]
@@ -55,15 +57,26 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "SIM"]
 [tool.mypy]
 strict = true
 python_version = "3.12"
-mypy_path = "libs/idp_client/src:deploy/scripts:services/idp/src:services/idp/tests:libs/resource_guard/src:services/orders_api/src:services/notify_api/src:clients/demo_cli/src"
+mypy_path = "clients/demo_web/src:clients/demo_cli/src:libs/idp_client/src:deploy/scripts:services/idp/src:services/idp/tests:libs/resource_guard/src:services/orders_api/src:services/notify_api/src:clients/demo_cli/src"
 explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["axe_playwright_python.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 pythonpath = ["deploy/scripts"]
-testpaths = ["services/idp/tests", "libs/resource_guard/tests", "services/orders_api/tests", "services/notify_api/tests", "tests_e2e"]
-markers = ["integration: needs Docker (real Postgres via testcontainers)"]
-addopts = "-m 'not integration' --cov=idp --cov=resource_guard --cov=orders_api --cov=notify_api --cov-report=term-missing --cov-fail-under=80"
+testpaths = [
+  "services/idp/tests", "libs/resource_guard/tests", "libs/idp_client/tests",
+  "services/orders_api/tests", "services/notify_api/tests",
+  "clients/demo_web/tests", "clients/demo_cli/tests", "tests_e2e",
+]
+markers = [
+  "integration: needs Docker (real Postgres via testcontainers)",
+  "browser: needs Chrome (Playwright drives the system Chrome)",
+]
+addopts = "-m 'not integration and not browser' --cov=idp --cov=resource_guard --cov=orders_api --cov=notify_api --cov=idp_client --cov=demo_web --cov=demo_cli --cov-report=term-missing --cov-fail-under=80"
 
 [tool.coverage.run]
 concurrency = ["greenlet", "thread"]  # SQLAlchemy async runs queries in greenlets

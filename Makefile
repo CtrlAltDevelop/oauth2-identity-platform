@@ -1,4 +1,4 @@
-.PHONY: help install up up-prod down logs lint type test test-pg lite seed security check create-admin demo-attack openapi
+.PHONY: help install up up-prod down logs lint type test test-pg test-pg-all test-browser test-all lite seed security check create-admin demo-attack openapi
 
 help:
 	@grep -E '^[a-z]+:' Makefile | cut -d: -f1
@@ -62,11 +62,20 @@ type:
 test:
 	uv run pytest
 
-test-pg:
+test-browser:  ## browser tests: real server + system Chrome, axe accessibility scans, passkeys
+	uv run pytest -m browser --no-cov -o addopts="" services/idp/tests/browser
+
+test-all:  ## everything: default suite, browser, and the whole suite on Postgres
+	$(MAKE) test test-browser test-pg-all
+
+test-pg:  ## the Postgres-specific tests (constraints, migrations) on real Postgres + Redis
 	uv run pytest -m integration --no-cov -o addopts=""
 
+test-pg-all:  ## the WHOLE suite on real Postgres + Redis (needs Docker)
+	IDP_TEST_BACKEND=postgres uv run pytest --no-cov -o addopts="" -m "not browser"
+
 security:
-	uv run bandit -q -r services/idp/src services/orders_api/src libs/resource_guard/src
+	uv run bandit -q -r services/idp/src services/orders_api/src services/notify_api/src libs/resource_guard/src libs/idp_client/src clients/demo_web/src clients/demo_cli/src
 	uv run pip-audit
 
 check: lint type test security

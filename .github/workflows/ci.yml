@@ -16,4 +16,22 @@ jobs:
       - run: make lint
       - run: make type
       - run: make test
-      - run: uv run bandit -q -r services/idp/src services/orders_api/src libs/resource_guard/src
+      - run: uv run bandit -q -r services/idp/src services/orders_api/src services/notify_api/src libs/resource_guard/src libs/idp_client/src clients/demo_web/src clients/demo_cli/src
+
+  postgres:
+    # the whole suite on real Postgres 16 + Redis 7 (testcontainers; Docker is preinstalled)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --python 3.12
+      - run: make test-pg-all
+
+  browser:
+    # real Chrome (preinstalled on ubuntu-latest) driven by Playwright: flows, XSS, CSP, axe, passkeys
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --python 3.12
+      - run: make test-browser

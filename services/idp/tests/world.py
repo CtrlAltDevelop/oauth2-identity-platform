@@ -59,6 +59,11 @@ async def seed_world(app: FastAPI) -> None:
         )  # fmt: skip
         await add_client(db, "other", ["orders:read"], auth_method=AUTH_NONE,
                          grant_types=code_grants, redirect_uris=("http://other.test/cb",), first_party=True)  # fmt: skip
+        await add_client(
+            db, "partner", ["orders:read", "orders:write"], auth_method=AUTH_NONE,
+            grant_types=code_grants, redirect_uris=("http://partner.test/cb",), first_party=False,
+            name="Partner <b>App</b>", initiate_login_uri="http://partner.test/login",
+        )  # fmt: skip
         await add_client(db, "svc", ["orders:read"], secret=SECRET,
                          grant_types=(GRANT_CLIENT_CREDENTIALS,))  # fmt: skip
         await add_client(db, "orders-svc", ["orders:read"], secret=SECRET,

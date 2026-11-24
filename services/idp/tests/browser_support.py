@@ -1,0 +1,46 @@
+"""Constants and helpers shared by the browser tests."""
+
+import base64
+import hashlib
+import secrets
+import socket
+from urllib.parse import urlencode
+
+from idp.bootstrap import add_client, add_resource, add_user
+from idp.domain.entities import AUTH_NONE, GRANT_AUTHORIZATION_CODE, GRANT_REFRESH_TOKEN
+from idp.infra.db.session import create_all, create_engine, create_sessionmaker
+
+EMAIL = "alice@example.test"
+PASSWORD = "correct-horse-battery"
+PARTNER_CB = "http://partner.test/cb"
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return int(s.getsockname()[1])
+
+
+async def seed(database_url: str) -> None:
+    engine = create_engine(database_url)
+    await create_all(engine)
+    async with create_sessionmaker(engine)() as db, db.begin():
+        await add_resource(db, "orders-api", ["orders:read"])
+        await add_client(
+            db, "partner", ["orders:read"], auth_method=AUTH_NONE,
+            grant_types=(GRANT_AUTHORIZATION_CODE, GRANT_REFRESH_TOKEN), redirect_uris=(PARTNER_CB,),
+            name="Partner <img src=x onerror=\"window.__xss=1\">", first_party=False,
+        )  # fmt: skip
+        await add_user(db, EMAIL, PASSWORD)
+    await engine.dispose()
+
+
+def authorize_url(server: str, scope: str = "orders:read") -> str:
+    verifier = secrets.token_urlsafe(48)
+    challenge = (
+        base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    )
+    query = urlencode({"response_type": "code", "client_id": "partner", "redirect_uri": PARTNER_CB,
+                       "scope": scope, "resource": "orders-api", "state": "abcdefgh12",
+                       "code_challenge": challenge, "code_challenge_method": "S256"})  # fmt: skip
+    return f"{server}/authorize?{query}"
