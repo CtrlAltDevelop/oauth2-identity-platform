@@ -1,0 +1,29 @@
+{% extends "panel_base.html" %}
+{% block title %}{{ client.name }}{% endblock %}
+{% block content %}
+<h1>{{ client.name }}</h1>
+{% if notice %}<p role="status">Done: {{ notice }}.</p>{% endif %}
+<dl>
+  <dt>client_id</dt><dd><code>{{ client.client_id }}</code></dd>
+  <dt>Status</dt><dd>{{ client.status }}</dd>
+  <dt>Type / auth</dt><dd>{{ client.client_type }} · {{ client.token_endpoint_auth_method }}</dd>
+  <dt>Grants</dt><dd>{{ client.grant_types|join(', ') }}</dd>
+  <dt>Redirect URIs</dt><dd>{% for r in client.redirect_uris %}<code>{{ r.uri }}</code><br>{% else %}none{% endfor %}</dd>
+  <dt>Scopes</dt><dd>{{ client.scopes|map(attribute='scope.name')|join(', ') }}</dd>
+</dl>
+{% for action, label, allowed in [('approve','Approve','pending'),('suspend','Suspend','active'),('resume','Resume','suspended')] %}
+{% if client.status == allowed %}
+<form method="post" action="/panel/apps/{{ client.client_id }}/{{ action }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit"{% if action == 'suspend' %} class="secondary"{% endif %}>{{ label }}</button>
+</form>
+{% endif %}{% endfor %}
+{% if client.status == 'deleting' %}
+<form method="post" action="/panel/apps/{{ client.client_id }}/restore"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Restore</button></form>
+{% elif client.status != 'deleted' %}
+<p><a class="button secondary" href="/panel/apps/{{ client.client_id }}/delete">Delete…</a></p>
+{% endif %}
+{% if client.token_endpoint_auth_method == 'client_secret_basic' and client.status in ['active','suspended'] %}
+<form method="post" action="/panel/apps/{{ client.client_id }}/rotate-secret"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="secondary" type="submit">Rotate secret</button></form>
+{% endif %}
+{% endblock %}

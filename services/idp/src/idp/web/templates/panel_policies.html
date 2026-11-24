@@ -1,0 +1,18 @@
+{% extends "panel_base.html" %}
+{% block title %}Exchange policies{% endblock %}
+{% block content %}
+<h1>Token exchange policies</h1>
+<table><thead><tr><th scope="col">Client</th><th scope="col">May exchange for</th><th scope="col">Scopes</th><th scope="col"></th></tr></thead>
+<tbody>{% for r in rules %}<tr><td><code>{{ r.actor_client_id }}</code></td><td><code>{{ r.allowed_audience }}</code></td><td>{{ r.allowed_scopes|sort|join(' ') }}</td>
+<td><form method="post" action="/panel/policies/delete"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="actor_client_id" value="{{ r.actor_client_id }}"><input type="hidden" name="audience" value="{{ r.allowed_audience }}"><button class="secondary" type="submit">Delete</button></form></td></tr>
+{% else %}<tr><td colspan="4" class="muted">No policies.</td></tr>{% endfor %}</tbody></table>
+<h2>Add a policy</h2>
+<form method="post" action="/panel/policies/create">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="actor">Client id</label><input id="actor" name="actor_client_id" type="text" required>
+  <label for="aud">Audience (resource)</label><input id="aud" name="audience" type="text" required>
+  <label for="scopes">Scopes (space separated)</label><input id="scopes" name="scopes" type="text" required>
+  <button type="submit">Request policy</button>
+</form>
+<p class="muted">Creating and deleting need a second admin to approve.</p>
+{% endblock %}

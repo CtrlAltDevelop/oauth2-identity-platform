@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Redirecting{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="0;url={{ url }}">{% endblock %}
+{% block content %}
+<h1>Redirecting…</h1>
+<p><a href="{{ url }}">Continue</a> if you are not redirected.</p>
+{% endblock %}

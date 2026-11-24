@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Admin{% endblock %} · IdP admin</title>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/panel.css">
+</head>
+<body class="panel">
+<nav aria-label="Admin"><a href="/panel">Dashboard</a> <a href="/panel/apps">Apps</a> <a href="/panel/sessions">Sessions</a> <a href="/panel/users">Users</a> <a href="/panel/keys">Keys</a> <a href="/panel/policies">Policies</a> <a href="/panel/approvals">Approvals</a> <a href="/panel/audit">Audit</a></nav>
+<main>{% block content %}{% endblock %}</main>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{% extends "panel_base.html" %}
+{% block title %}Apps{% endblock %}
+{% block content %}
+<h1>Apps</h1>
+<p>Filter: <a href="/panel/apps">all</a> · {% for s in ['pending','active','suspended'] %}<a href="/panel/apps?status={{ s }}">{{ s }}</a> {% endfor %}</p>
+<table><thead><tr><th scope="col">Name</th><th scope="col">client_id</th><th scope="col">Type</th><th scope="col">Status</th></tr></thead>
+<tbody>{% for c in clients %}<tr><td><a href="/panel/apps/{{ c.client_id }}">{{ c.name }}</a></td><td><code>{{ c.client_id }}</code></td><td>{{ c.client_type }}{% if c.first_party %} · first-party{% endif %}</td><td>{{ c.status }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">No apps.</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

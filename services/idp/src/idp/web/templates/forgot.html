@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Forgot password{% endblock %}
+{% block content %}
+<h1>Reset your password</h1>
+<form method="post" action="/forgot">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" autocomplete="username" required autofocus>
+  <button type="submit">Send reset link</button>
+</form>
+<footer><a href="/account/login">Back to sign in</a></footer>
+{% endblock %}

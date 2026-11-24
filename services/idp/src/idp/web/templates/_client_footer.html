@@ -1,0 +1,6 @@
+<footer>
+  client_id: <code>{{ client.client_id }}</code>
+  {% if client.tos_uri %} · <a href="{{ client.tos_uri }}" rel="noopener noreferrer">Terms</a>{% endif %}
+  {% if client.policy_uri %} · <a href="{{ client.policy_uri }}" rel="noopener noreferrer">Privacy</a>{% endif %}
+  {% if not client.first_party %}<br>{{ client.name }} is not operated by this identity provider.{% endif %}
+</footer>

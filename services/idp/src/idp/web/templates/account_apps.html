@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Connected apps{% endblock %}
+{% block content %}
+<h1>Connected apps</h1>
+<ul>{% for app in apps %}
+<li><strong>{{ app.name }}</strong>
+  <div class="muted">{{ app.scopes|join(', ') }} · since {{ app.granted_at.strftime('%Y-%m-%d') }}</div>
+  <form method="post" action="/account/apps/remove">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="client_id" value="{{ app.client_id }}">
+    <button class="secondary" type="submit">Remove access</button>
+  </form></li>
+{% else %}<li class="muted">No apps have access to your account.</li>{% endfor %}</ul>
+<footer><a href="/account/security">Security</a> · <a href="/account/sessions">Sessions</a></footer>
+{% endblock %}

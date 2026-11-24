@@ -1,0 +1,9 @@
+{% extends "panel_base.html" %}
+{% block title %}Sessions{% endblock %}
+{% block content %}
+<h1>Live sessions</h1>
+<table><thead><tr><th scope="col">User</th><th scope="col">Device</th><th scope="col">Level</th><th scope="col">Last seen (UTC)</th><th scope="col"></th></tr></thead>
+<tbody>{% for r in rows %}<tr><td><code>{{ r.info.user_id }}</code></td><td>{{ r.label }}<br><span class="muted">{{ r.info.ip or '' }}</span></td><td>{{ r.info.acr.rsplit(':',1)[-1] }}</td><td>{{ r.info.last_seen_at.strftime('%Y-%m-%d %H:%M') }}</td>
+<td><form method="post" action="/panel/sessions/revoke"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="sid" value="{{ r.info.id }}"><button class="secondary" type="submit">Revoke</button></form></td></tr>
+{% else %}<tr><td colspan="5" class="muted">No live sessions.</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

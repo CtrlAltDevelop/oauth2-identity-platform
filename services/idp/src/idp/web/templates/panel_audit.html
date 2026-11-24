@@ -1,0 +1,16 @@
+{% extends "panel_base.html" %}
+{% block title %}Audit{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+<form method="get" action="/panel/audit" class="inline">
+  <label for="action">Action</label><input id="action" name="action" type="text" value="{{ action }}">
+  <label for="actor">Actor</label><input id="actor" name="actor" type="text" value="{{ actor }}">
+  <button type="submit">Filter</button>
+  <button type="submit" name="verify" value="1" class="secondary">Verify chain</button>
+</form>
+{% if chain %}<p role="status">{% if chain.ok %}Chain intact: {{ chain.rows }} entries verified.{% else %}<strong class="error">Chain BROKEN at entry {{ chain.broken_at }}.</strong>{% endif %}</p>{% endif %}
+<table><thead><tr><th scope="col">#</th><th scope="col">Time (UTC)</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Outcome</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td>{{ r.seq }}</td><td>{{ r.ts.strftime('%Y-%m-%d %H:%M:%S') }}</td><td>{{ r.actor_type }}:{{ r.actor_id }}</td><td>{{ r.action }}</td><td>{{ r.target_type or '' }} {{ r.target_id or '' }}</td><td>{{ r.outcome }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">No entries.</td></tr>{% endfor %}</tbody></table>
+{% if next_before %}<p><a href="/panel/audit?before={{ next_before }}&action={{ action|urlencode }}&actor={{ actor|urlencode }}">Older entries</a></p>{% endif %}
+{% endblock %}

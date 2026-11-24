@@ -1,0 +1,8 @@
+{# Client-supplied strings are plain text; Jinja autoescape handles them (spec §32.3). #}
+<div class="client">
+  <div class="avatar" aria-hidden="true">{{ client.name[:1]|upper }}</div>
+  <div>
+    <strong>{{ client.name }}</strong>
+    <div>{% if client.first_party %}<span class="badge">Verified app</span>{% else %}<span class="badge">Third-party app</span>{% endif %}</div>
+  </div>
+</div>

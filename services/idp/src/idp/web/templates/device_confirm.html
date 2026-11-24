@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Approve device{% endblock %}
+{% block content %}
+{% include "_client_card.html" %}
+<h1>Allow {{ client.name }}?</h1>
+<p class="muted">Only continue if you started this on your own device and the code <strong>{{ user_code[:4] }}-{{ user_code[4:] }}</strong> matches.</p>
+<ul class="scopes">{% for s in scopes %}<li>{{ s }}</li>{% endfor %}</ul>
+<form method="post" action="/device/decision">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="user_code" value="{{ user_code }}">
+  <button type="submit" name="decision" value="approve">Allow</button>
+  <button type="submit" name="decision" value="deny" class="secondary">Deny</button>
+</form>
+{% endblock %}

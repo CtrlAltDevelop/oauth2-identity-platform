@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Allow access{% endblock %}
+{% block content %}
+{% include "_client_card.html" %}
+<h1>{{ client.name }} wants access</h1>
+<p class="muted">It will be able to:</p>
+<ul class="scopes">{% for scope in scopes %}<li><code>{{ scope }}</code></li>{% endfor %}</ul>
+<form method="post" action="/consent">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit" name="decision" value="allow">Allow</button>
+  <button class="secondary" type="submit" name="decision" value="deny">Deny</button>
+</form>
+{% include "_client_footer.html" %}
+{% endblock %}

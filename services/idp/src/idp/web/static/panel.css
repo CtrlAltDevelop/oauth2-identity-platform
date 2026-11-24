@@ -1,0 +1,11 @@
+body.panel{display:block;padding:0}
+body.panel nav{display:flex;gap:16px;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--border)}
+body.panel main{max-width:1000px;margin:24px auto;padding:24px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stats div{border:1px solid var(--border);border-radius:8px;padding:12px}
+.stats dd{font-size:1.6rem;margin:0;font-weight:700}
+.stats dt{color:var(--muted)}
+form.inline{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+form.inline label{margin:0}

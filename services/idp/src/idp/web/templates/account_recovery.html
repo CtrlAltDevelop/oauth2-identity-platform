@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Recovery codes{% endblock %}
+{% block content %}
+<h1>Your recovery codes</h1>
+<p class="muted">Each works once if you lose your authenticator. They are shown only now: store them somewhere safe.</p>
+<ul>{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul>
+<a class="button" href="/account/security">Done</a>
+{% endblock %}

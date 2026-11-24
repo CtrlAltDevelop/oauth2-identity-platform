@@ -1,0 +1,12 @@
+{% extends "panel_base.html" %}
+{% block title %}Approvals{% endblock %}
+{% block content %}
+<h1>Approvals</h1>
+<table><thead><tr><th scope="col">Action</th><th scope="col">Requested by</th><th scope="col">Status</th><th scope="col">Expires (UTC)</th><th scope="col"></th></tr></thead>
+<tbody>{% for a in rows %}<tr><td>{{ a.action }}<br><span class="muted">{{ a.payload }}</span></td><td><code>{{ a.requested_by }}</code></td><td>{{ a.status }}</td><td>{{ a.expires_at.strftime('%Y-%m-%d %H:%M') }}</td>
+<td>{% if a.status == 'pending' and a.requested_by != me %}
+<form method="post" action="/panel/approvals/{{ a.id }}/approve" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Approve</button></form>
+<form method="post" action="/panel/approvals/{{ a.id }}/reject" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="secondary" type="submit">Reject</button></form>
+{% elif a.status == 'pending' %}<span class="muted">your request</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">Nothing waiting.</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

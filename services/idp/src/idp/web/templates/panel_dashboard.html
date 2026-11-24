@@ -1,0 +1,11 @@
+{% extends "panel_base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<dl class="stats">
+  <div><dt>Live sessions</dt><dd>{{ stats.live_sessions }}</dd></div>
+  <div><dt>Users</dt><dd>{{ stats.users }}</dd></div>
+  <div><dt>Audit entries</dt><dd>{{ stats.audit_rows }}</dd></div>
+  {% for status, count in stats.clients_by_status.items() %}<div><dt>Apps {{ status }}</dt><dd>{{ count }}</dd></div>{% endfor %}
+</dl>
+{% endblock %}

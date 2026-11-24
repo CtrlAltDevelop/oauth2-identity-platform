@@ -1,17 +1,92 @@
 from functools import lru_cache
+from urllib.parse import urlsplit
 
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from idp.infra.crypto.keystore import parse_master_key
+
+MAX_ACCESS_TOKEN_TTL = 900  # RFC 9068 profile cap from the spec (§8.1)
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]")
+LOCAL_SUFFIXES = (".localhost", ".test")
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="IDP_", env_file=".env", extra="ignore")
 
-    issuer: str = "https://idp.localhost"
+    issuer: str = "http://localhost:8000"
     log_level: str = "INFO"
+    # Postgres in compose; "sqlite+aiosqlite:///./lite.db" is the fast "lite" mode.
     database_url: str = "postgresql+asyncpg://idp:idp@postgres:5432/idp"
-    redis_url: str = "redis://redis:6379/0"
+    # Empty means in-memory replay protection (lite mode, single process only).
+    redis_url: str = ""
+    master_key: SecretStr = Field(description="base64 of 32 random bytes; encrypts signing keys")
+    access_token_ttl: int = Field(default=300, gt=0, le=MAX_ACCESS_TOKEN_TTL)
+    session_lifetime: int = Field(default=8 * 3600, gt=0)  # seconds, absolute (spec §12.1)
+    session_idle: int = Field(default=30 * 60, gt=0)  # seconds
+    auth_request_ttl: int = Field(default=600, gt=0)  # a pending /authorize waits this long
+    code_ttl: int = Field(default=60, gt=0, le=60)  # spec §8.4: <= 60 s
+    refresh_ttl: int = Field(default=30 * 86400, gt=0)  # absolute, per family (spec §8.3)
+    refresh_idle: int = Field(default=7 * 86400, gt=0)
+    refresh_public_ttl: int = Field(default=86400, gt=0)  # shorter for public clients (spec §8.3)
+    cleanup_interval: int = Field(default=300, ge=0)  # seconds; 0 disables the cleanup job
+    smtp_host: str = ""  # empty: mail goes to the log (lite/dev only)
+    smtp_port: int = 1025  # Mailpit
+    smtp_from: str = "no-reply@idp.localhost"
+    webauthn_rp_name: str = "IdP"
+    metrics_token: SecretStr = SecretStr("")  # empty: /metrics is disabled
+    otel_endpoint: str = ""  # e.g. http://jaeger:4318/v1/traces; empty: tracing off
+    admin_host: str = ""  # when set, /panel and /admin answer only on this Host
+    admin_allowed_ips: str = ""  # comma separated CIDRs allowed to reach the admin plane
+    login_rate_limit_per_minute: int = Field(default=5, gt=0)  # email + IP (§13.5)
+    token_rate_limit_per_client: int = Field(default=60, gt=0)  # per minute, IP + client (§13.5)
+    token_rate_limit_per_ip: int = Field(default=300, gt=0)  # per minute, any client
+
+    @field_validator("issuer")
+    @classmethod
+    def _issuer_is_https_or_local(cls, value: str) -> str:
+        parts = urlsplit(value)
+        host = parts.hostname or ""
+        local = host in LOCAL_HOSTS or host.endswith(LOCAL_SUFFIXES)
+        if parts.scheme != "https" and not (parts.scheme == "http" and local):
+            raise ValueError("issuer must be https (http only for localhost and *.test)")
+        if parts.query or parts.fragment or not host:
+            raise ValueError("issuer must not contain a query or fragment")
+        return value.rstrip("/")  # `iss` is compared as a string, so normalise once
+
+    @field_validator("master_key")
+    @classmethod
+    def _master_key_is_valid(cls, value: SecretStr) -> SecretStr:
+        parse_master_key(value.get_secret_value())
+        return value
+
+    @model_validator(mode="after")
+    def _redis_required_outside_lite(self) -> "Settings":
+        if not self.is_lite and not self.redis_url:
+            raise ValueError("IDP_REDIS_URL is required unless running in lite (SQLite) mode")
+        return self
+
+    @property
+    def master_key_bytes(self) -> bytes:
+        return parse_master_key(self.master_key.get_secret_value())
+
+    @property
+    def is_https(self) -> bool:
+        return self.issuer.startswith("https://")
+
+    @property
+    def authorization_endpoint_url(self) -> str:
+        return f"{self.issuer}/authorize"
+
+    @property
+    def is_lite(self) -> bool:
+        return self.database_url.startswith("sqlite")
+
+    @property
+    def token_endpoint_url(self) -> str:
+        return f"{self.issuer.rstrip('/')}/token"
 
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    return Settings()  # type: ignore[call-arg]  # master_key comes from the environment
