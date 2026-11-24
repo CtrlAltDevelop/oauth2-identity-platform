@@ -71,6 +71,26 @@ async def authorization_code(  # noqa: PLR0913 - the flow's parameters, explicit
     return returned["code"][0], verifier
 
 
+async def follow_authorization(
+    client: httpx.AsyncClient, authorize_url: str, email: str, password: str
+) -> str:
+    """Sign in through the real pages for an authorization URL someone else built, and return the
+    callback URL the browser would be sent to (what an RP library wants to be handed)."""
+    path = authorize_url.split("://", 1)[-1].split("/", 1)[-1]
+    first = await client.get("/" + path)
+    if first.status_code in (302, 303) and "/login" not in first.headers.get("location", ""):
+        return str(first.headers["location"])  # an error, or an existing session issuing a code
+    await client.get("/login")
+    await _post(client, "/login", email=email)
+    response = await _post(client, "/login/password", password=password)
+    if response.status_code == 303 and response.headers["location"] == "/consent":
+        response = await _post(client, "/consent", decision="allow")
+    match = REDIRECT_RE.search(response.text)
+    if match is None:
+        raise RuntimeError(f"sign-in did not reach the client redirect: {response.status_code}")
+    return match.group(1).replace("&amp;", "&")
+
+
 async def exchange_code(
     client: httpx.AsyncClient, client_id: str, redirect_uri: str, code: str, verifier: str
 ) -> dict[str, Any]:

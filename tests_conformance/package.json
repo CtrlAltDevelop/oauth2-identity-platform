@@ -1,0 +1,7 @@
+{
+  "name": "idp-independent-rp-check",
+  "private": true,
+  "type": "module",
+  "description": "Drives the IdP with panva/openid-client, an independent and strict OpenID RP library",
+  "dependencies": { "openid-client": "^6.1.0" }
+}

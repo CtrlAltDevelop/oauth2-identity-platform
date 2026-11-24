@@ -6,7 +6,7 @@ import secrets
 import socket
 from urllib.parse import urlencode
 
-from idp.bootstrap import add_client, add_resource, add_user
+from idp.bootstrap import add_client, add_resource, add_user, ensure_oidc_resource
 from idp.domain.entities import AUTH_NONE, GRANT_AUTHORIZATION_CODE, GRANT_REFRESH_TOKEN
 from idp.infra.db.session import create_all, create_engine, create_sessionmaker
 
@@ -25,6 +25,7 @@ async def seed(database_url: str) -> None:
     engine = create_engine(database_url)
     await create_all(engine)
     async with create_sessionmaker(engine)() as db, db.begin():
+        await ensure_oidc_resource(db)  # the app does this at startup; clients link to these scopes
         await add_resource(db, "orders-api", ["orders:read"])
         await add_client(
             db, "partner", ["orders:read"], auth_method=AUTH_NONE,
@@ -32,6 +33,11 @@ async def seed(database_url: str) -> None:
             name="Partner <img src=x onerror=\"window.__xss=1\">", first_party=False,
         )  # fmt: skip
         await add_user(db, EMAIL, PASSWORD)
+        await add_client(
+            db, "rp-test", ["openid", "profile", "email"], auth_method=AUTH_NONE,
+            grant_types=(GRANT_AUTHORIZATION_CODE, GRANT_REFRESH_TOKEN),
+            redirect_uris=("http://localhost:9999/cb",), first_party=True, name="Independent RP",
+        )  # fmt: skip
         await add_client(
             db, "sdk-svc", ["orders:read"], secret="sdk-test-secret"
         )  # for the SDK tests

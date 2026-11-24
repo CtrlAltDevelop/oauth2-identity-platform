@@ -13,6 +13,7 @@ import sys
 import time
 from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
 import httpx
 import pytest
@@ -191,7 +192,7 @@ def client_with(world: dict[str, object], which: str | None) -> httpx.Client:
     context = ssl.create_default_context(cafile=str(world["ca"]))
     if which:
         tmp: Path = world["tmp"]  # type: ignore[assignment]
-        cert_pem, key = world[which]  # type: ignore[misc]
+        cert_pem, key = cast("tuple[bytes, bytes]", world[which])
         (tmp / f"{which}.crt").write_bytes(cert_pem)
         (tmp / f"{which}.key").write_bytes(key)
         context.load_cert_chain(str(tmp / f"{which}.crt"), str(tmp / f"{which}.key"))

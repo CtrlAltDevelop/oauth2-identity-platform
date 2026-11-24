@@ -141,3 +141,53 @@ def test_a_passkey_can_be_added_and_used_to_sign_in(server: str, page: Page) -> 
     page.wait_for_url(re.compile("/consent|" + re.escape(PARTNER_CB)))
 
     assert "/consent" in page.url or PARTNER_CB in page.url
+
+
+def test_screens_expose_the_structure_a_screen_reader_announces(server: str, page: Page) -> None:
+    """Roles and accessible names are what assistive technology reads out. Querying by role is the
+    closest thing to a screen-reader check that can run in CI; it is not a screen reader."""
+    page.goto(authorize_url(server))
+    expect(page.get_by_role("main")).to_have_count(1)  # one landmark to jump to
+    expect(page.get_by_role("heading", level=1, name=re.compile("Sign in to"))).to_have_count(1)
+    expect(
+        page.get_by_role("textbox", name="Email")
+    ).to_be_focused()  # labelled, and focus starts here
+    expect(page.get_by_role("button", name="Continue")).to_be_enabled()
+    assert page.get_by_role("link", name="Create an account").get_attribute("href") == "/register"
+
+    page.get_by_label("Email").fill(EMAIL)
+    page.get_by_role("button", name="Continue").click()
+    expect(page.get_by_role("heading", level=1, name="Welcome back")).to_be_visible()
+    page.get_by_label("Password").fill("not-the-right-password")
+    page.get_by_role("button", name="Sign in", exact=True).click()
+    expect(page.get_by_role("alert")).to_have_text(
+        "Incorrect email or password."
+    )  # announced, not just coloured
+    assert page.locator("input[type=password]").get_attribute("autocomplete") == "current-password"
+    assert page.locator("input[type=password]").get_attribute("required") is not None
+
+
+def test_the_consent_screen_lists_what_is_being_granted_as_a_list(server: str, page: Page) -> None:
+    page.goto(authorize_url(server))
+    page.get_by_label("Email").fill(EMAIL)
+    page.get_by_role("button", name="Continue").click()
+    page.get_by_label("Password").fill(PASSWORD)
+    page.get_by_role("button", name="Sign in", exact=True).click()
+
+    expect(page.get_by_role("list")).to_contain_text("orders:read")
+    expect(page.get_by_role("button", name="Allow")).to_be_visible()
+    expect(page.get_by_role("button", name="Deny")).to_be_visible()
+
+
+def test_form_fields_are_labelled_and_autofill_friendly(server: str, page: Page) -> None:
+    page.goto(f"{server}/register")
+
+    for label, autocomplete in (
+        ("Name", "name"),
+        ("Email", "username"),
+        ("Password", "new-password"),
+    ):
+        field = page.get_by_label(label)
+        assert field.get_attribute("autocomplete") == autocomplete, label
+    assert page.locator("html").get_attribute("lang") == "en"
+    assert page.locator("title").inner_text().strip() != ""
