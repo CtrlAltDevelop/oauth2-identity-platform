@@ -109,3 +109,42 @@ def dpop_proof(
 async def settle(app: FastAPI) -> None:
     await app.state.notifier.drain()
     await asyncio.sleep(0)
+
+
+async def enrol_and_sign_in_with_mfa(
+    world: "World", email: str, password: str = PASSWORD, admin: bool = False
+) -> tuple[httpx.AsyncClient, str, list[str]]:
+    """A browser whose session has `acr=mfa`: create the user, enrol TOTP, sign out everywhere,
+    then sign in through a recovery code (a TOTP code would need the next 30 s step).
+    Returns (browser, totp_secret, remaining recovery codes)."""
+    import re  # noqa: PLC0415
+
+    import pyotp  # noqa: PLC0415
+    from idp.infra.db.repos_admin import RoleRepository  # noqa: PLC0415
+
+    async with world.app.state.sessionmaker() as db, db.begin():
+        user = await add_user(db, email, password)
+        if admin:
+            await RoleRepository(db).assign(user.id, "admin")
+    b = world.http()
+
+    async def sign_in() -> httpx.Response:
+        await b.get("/account/login")
+        return await b.post(
+            "/account/login",
+            data={"csrf_token": b.cookies.get("csrf"), "email": email, "password": password},
+        )
+
+    await sign_in()
+    csrf = {"csrf_token": b.cookies.get("csrf")}
+    page = await b.post("/account/totp/start", data=csrf)
+    secret = re.search(r"<code>([A-Z2-7]+)</code>", page.text).group(1)  # type: ignore[union-attr]
+    done = await b.post("/account/totp/confirm", data={**csrf, "code": pyotp.TOTP(secret).now()})
+    codes = re.findall(r"<code>([0-9a-f-]{23})</code>", done.text)
+    await b.post("/account/sessions/revoke-all", data=csrf)
+    await sign_in()
+    await b.post(
+        "/login/mfa",
+        data={"csrf_token": b.cookies.get("csrf"), "kind": "recovery", "code": codes.pop(0)},
+    )
+    return b, secret, codes
