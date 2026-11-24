@@ -6,12 +6,12 @@ Canonical instructions for coding agents. `PROJECT_SPEC.md` is the design source
 OAuth2/OIDC Authorization Server ("IdP") in Python 3.12+, FastAPI, SQLAlchemy 2 async, PostgreSQL 16, Redis 7. Layering: `api → services → domain/infra`, no reverse imports. Protocol logic must be testable without HTTP.
 
 ## Status
-All phases and the optional extensions are built; ADR 0014 says how far each extension is verified (the Vault keystore, social login and mTLS only against mocks). Tests: 231 passing, 88% coverage; `docs/testing.md` lists what is not covered. Not done because this environment cannot: the OpenID conformance run, the demo video/GIF, a hosted demo; the Helm chart and Terraform module are unvalidated. Open security items are in `docs/threat-model.md`. Track progress in `PROJECT_SPEC.md` §21.
+All phases and the optional extensions are built; ADR 0014 says how far each extension is verified (the Vault keystore, social login and mTLS only against mocks). Tests: 294 default (90.8% coverage) + 12 browser (real Chrome) + the whole suite on real Postgres (299); `docs/testing.md` lists what is not covered. Not done because this environment cannot: the OpenID conformance run, the demo video/GIF, a hosted demo; the Helm chart and Terraform module are unvalidated. Open security items are in `docs/threat-model.md`. Track progress in `PROJECT_SPEC.md` §21.
 
 ## Commands
 - `make install` — `uv sync` + pre-commit hooks
 - `make check` — lint, mypy strict, pytest (cov ≥ 80%, SQLite lite mode), bandit, pip-audit
-- `make test-pg` — integration tests on real Postgres (testcontainers, needs Docker)
+- `make test-pg` / `make test-pg-all` — Postgres-only tests / the whole suite on real Postgres + Redis (testcontainers, needs Docker); `make test-browser` — Playwright + system Chrome; `make test-all` runs all
 - `make lite` — no Docker: SQLite, idp :8000, orders-api :8001, notify-api :8002, demo-web :3000, demo-partner :3001 (`.dev/` holds the generated master key)
 - `make up` / `make down` — dev Docker stack (`docker-compose.yml` + `docker-compose.dev.yml`; creates `.env` with a generated `IDP_MASTER_KEY`); `make up-prod` runs the production-like stack; `make seed` loads demo clients into the dev stack; `make create-admin EMAIL=...` bootstraps the first admin; `make demo-attack N=1|2|5` runs attack/defense demos; `make openapi` regenerates `docs/api/openapi.json`
 - Run apps with `uvicorn idp.main:create_app --factory` (no import-time app; settings need `IDP_MASTER_KEY`)

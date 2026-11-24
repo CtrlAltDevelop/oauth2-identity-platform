@@ -1617,7 +1617,7 @@ Playwright e2e: login shows the right client name/logo for two different clients
 
 ### Appendix A — Final pre-release checklist
 
-- [x] All tests green; coverage ≥ 80% (231 tests, 88%)
+- [x] All tests green; coverage ≥ 80% (294 default tests at 90.8%, 12 browser tests, 299 on Postgres)
 - [ ] No secrets in the repo/history (`gitleaks` runs in CI; not run locally here)
 - [x] `pip-audit` shows no known High/Critical vulnerabilities (re-run on each release commit)
 - [x] All scenarios D1–D15 covered by automated tests; D1, D2, D5 also scripted (`docs/demo-attack-defense.md`)
@@ -1628,7 +1628,7 @@ Playwright e2e: login shows the right client name/logo for two different clients
 - [ ] `docker compose up` works from scratch on a clean machine (compose files are written, not run in this environment)
 - [x] Honest "Limitations" section written (README, `docs/testing.md`, ADR 0014)
 - [x] `LICENSE` file added (Apache-2.0, §33.2) and referenced in the README and `pyproject.toml`
-- [ ] Admin Panel + API (§31) and client-aware login (§32) acceptance tests green (panel/API covered; no Playwright run for §32)
+- [x] Admin Panel + API (§31) and client-aware login (§32) acceptance tests green (Playwright in real Chrome for §32, axe scans included)
 - [ ] Conformance Suite re-run on the release commit; results in `docs/conformance/`
 
 ### Appendix B — First practical steps (day one)

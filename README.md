@@ -66,8 +66,25 @@ docs/                 ADRs, threat model, runbook, flows
 
 ```bash
 make check     # lint, mypy strict, tests (SQLite), bandit, pip-audit
-make test-pg   # integration tests on real Postgres (needs Docker)
+make test-browser  # real Chrome: flows, XSS, CSP, reflow, axe, passkeys
+make test-pg-all   # the whole suite on real Postgres + Redis (needs Docker)
 ```
+
+### Security review
+
+A static review of phases 3 to 8 found three HIGH and several MEDIUM issues; all HIGH ones and
+most others are fixed, the remainder are listed as open in
+[docs/threat-model.md](docs/threat-model.md). It was not a penetration test.
+
+### Tests
+
+Default suite: 294 tests, 90.8% coverage (gate 80%). Plus 12 browser tests in real Chrome (flows,
+XSS, CSP, reflow, axe accessibility scans, a passkey ceremony), and the whole suite also runs on
+real Postgres 16 + Redis 7 (`make test-pg-all`, 299 passing). Every scenario D1 to D15 in
+[docs/demo-attack-defense.md](docs/demo-attack-defense.md) has a test. [docs/testing.md](docs/testing.md)
+has the layout and, just as important, what is **not** covered: the Vault keystore, social login
+and mTLS run against mocks only, the Helm/Terraform files and the TypeScript SDK have no automated
+test, only Chrome is tested, and OpenID conformance has not been run.
 
 ### Security review
 
