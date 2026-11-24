@@ -1,0 +1,6 @@
+apiVersion: v2
+name: idp
+description: OAuth 2.0 / OpenID Connect authorization server (educational; see the repository README)
+type: application
+version: 0.1.0
+appVersion: "0.0.0"

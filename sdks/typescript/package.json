@@ -1,0 +1,9 @@
+{
+  "name": "@idp/client",
+  "version": "0.0.0",
+  "description": "Minimal client for the IdP: PKCE, DPoP and token requests",
+  "type": "module",
+  "main": "idp-client.mjs",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=20" }
+}

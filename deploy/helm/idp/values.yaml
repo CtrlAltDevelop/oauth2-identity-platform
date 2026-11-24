@@ -1,0 +1,45 @@
+image:
+  repository: ghcr.io/example/idp   # build with services/idp/Dockerfile and push to your registry
+  tag: latest
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+# The public issuer URL (https in anything but local use). Becomes IDP_ISSUER.
+issuer: https://idp.example.com
+
+# Secrets are NEVER put in values: create the Secret yourself (or with your secret operator).
+# Required keys: IDP_MASTER_KEY, IDP_DATABASE_URL, IDP_REDIS_URL. Optional: IDP_SMTP_HOST,
+# IDP_METRICS_TOKEN, IDP_VAULT_TOKEN, IDP_UPSTREAM_CLIENT_SECRET.
+existingSecret: idp-secrets
+
+# Plain settings, rendered as environment variables. Any IDP_* setting from .env.example works.
+env:
+  IDP_LOG_LEVEL: INFO
+  IDP_ACCESS_TOKEN_TTL: "300"
+
+# Behind an ingress controller: the addresses uvicorn may trust for X-Forwarded-For.
+forwardedAllowIps: 10.0.0.0/8
+
+ingress:
+  enabled: false
+  className: nginx
+  host: idp.example.com
+  tlsSecret: idp-tls
+
+service:
+  port: 80
+
+resources:
+  requests: {cpu: 250m, memory: 256Mi}
+  limits: {memory: 512Mi}   # Argon2 uses 64 MiB per concurrent hash, 4 at a time
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  seccompProfile: {type: RuntimeDefault}
+
+containerSecurityContext:
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities: {drop: [ALL]}

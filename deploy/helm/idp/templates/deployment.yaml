@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "idp.name" . }}
+  labels: {{- include "idp.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels: {{- include "idp.labels" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "idp.labels" . | nindent 8 }}
+    spec:
+      securityContext: {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      initContainers:
+        - name: migrate
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["alembic", "upgrade", "head"]
+          envFrom: [{secretRef: {name: {{ .Values.existingSecret }}}}]
+          env:
+            - {name: IDP_ISSUER, value: {{ .Values.issuer | quote }}}
+          securityContext: {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+      containers:
+        - name: idp
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["uvicorn", "idp.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--limit-concurrency", "100"]
+          ports: [{name: http, containerPort: 8000}]
+          envFrom: [{secretRef: {name: {{ .Values.existingSecret }}}}]
+          env:
+            - {name: IDP_ISSUER, value: {{ .Values.issuer | quote }}}
+            - {name: FORWARDED_ALLOW_IPS, value: {{ .Values.forwardedAllowIps | quote }}}
+            {{- range $k, $v := .Values.env }}
+            - {name: {{ $k }}, value: {{ $v | quote }}}
+            {{- end }}
+          readinessProbe: {httpGet: {path: /readyz, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext: {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes: [{name: tmp, emptyDir: {}}]

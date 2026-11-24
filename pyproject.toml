@@ -13,6 +13,7 @@ dev = [
   "orders-api",
   "notify-api",
   "demo-cli",
+  "idp-client",
   "demo-web",
   "pytest>=8",
   "pytest-asyncio>=0.24",
@@ -36,6 +37,7 @@ resource-guard = { workspace = true }
 orders-api = { workspace = true }
 notify-api = { workspace = true }
 demo-cli = { workspace = true }
+idp-client = { workspace = true }
 demo-web = { workspace = true }
 
 [tool.ruff]
@@ -53,11 +55,12 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "SIM"]
 [tool.mypy]
 strict = true
 python_version = "3.12"
-mypy_path = "services/idp/src:services/idp/tests:libs/resource_guard/src:services/orders_api/src:services/notify_api/src:clients/demo_cli/src"
+mypy_path = "libs/idp_client/src:deploy/scripts:services/idp/src:services/idp/tests:libs/resource_guard/src:services/orders_api/src:services/notify_api/src:clients/demo_cli/src"
 explicit_package_bases = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+pythonpath = ["deploy/scripts"]
 testpaths = ["services/idp/tests", "libs/resource_guard/tests", "services/orders_api/tests", "services/notify_api/tests", "tests_e2e"]
 markers = ["integration: needs Docker (real Postgres via testcontainers)"]
 addopts = "-m 'not integration' --cov=idp --cov=resource_guard --cov=orders_api --cov=notify_api --cov-report=term-missing --cov-fail-under=80"

@@ -8,6 +8,7 @@ COPY services/idp/pyproject.toml services/idp/pyproject.toml
 COPY services/orders_api/pyproject.toml services/orders_api/pyproject.toml
 COPY services/notify_api/pyproject.toml services/notify_api/pyproject.toml
 COPY clients/demo_cli/pyproject.toml clients/demo_cli/pyproject.toml
+COPY libs/idp_client/pyproject.toml libs/idp_client/pyproject.toml
 COPY libs/resource_guard/pyproject.toml libs/resource_guard/pyproject.toml
 COPY clients/demo_web/pyproject.toml clients/demo_web/pyproject.toml
 COPY libs/resource_guard/src libs/resource_guard/src

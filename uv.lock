@@ -12,6 +12,7 @@ members = [
     "demo-cli",
     "demo-web",
     "idp",
+    "idp-client",
     "notify-api",
     "oauth2-identity-platform",
     "orders-api",
@@ -1217,6 +1218,21 @@ requires-dist = [
 ]
 
 [[package]]
+name = "idp-client"
+version = "0.0.0"
+source = { editable = "libs/idp_client" }
+dependencies = [
+    { name = "httpx" },
+    { name = "joserfc" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "joserfc", specifier = ">=1.0" },
+]
+
+[[package]]
 name = "iniconfig"
 version = "2.3.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1701,6 +1717,7 @@ dev = [
     { name = "demo-web" },
     { name = "httpx" },
     { name = "idp" },
+    { name = "idp-client" },
     { name = "mypy" },
     { name = "notify-api" },
     { name = "orders-api" },
@@ -1724,6 +1741,7 @@ dev = [
     { name = "demo-web", editable = "clients/demo_web" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "idp", editable = "services/idp" },
+    { name = "idp-client", editable = "libs/idp_client" },
     { name = "mypy", specifier = ">=1.13" },
     { name = "notify-api", editable = "services/notify_api" },
     { name = "orders-api", editable = "services/orders_api" },

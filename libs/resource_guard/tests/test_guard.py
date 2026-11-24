@@ -43,14 +43,14 @@ async def test_missing_token_gets_a_bare_bearer_challenge(client: httpx.AsyncCli
     response = await client.get("/read")
 
     assert response.status_code == 401
-    assert response.headers["www-authenticate"] == "Bearer"
+    assert response.headers["www-authenticate"].startswith("Bearer, DPoP")
 
 
 async def test_invalid_token_gets_invalid_token_without_details(client: httpx.AsyncClient) -> None:
     response = await client.get("/read", headers=bearer("garbage"))
 
     assert response.status_code == 401
-    assert response.headers["www-authenticate"] == 'Bearer error="invalid_token"'
+    assert response.headers["www-authenticate"].startswith('Bearer error="invalid_token"')
     assert response.json() == {"detail": "Unauthorized"}
 
 
