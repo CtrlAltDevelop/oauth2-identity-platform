@@ -8,6 +8,7 @@
   <input id="email" name="email" type="email" autocomplete="username" value="{{ email or '' }}" required autofocus>
   <button type="submit">Continue</button>
 </form>
+{% if upstream_name %}<p><a class="button secondary" href="/login/upstream">Continue with {{ upstream_name }}</a></p>{% endif %}
 <footer><a href="/register">Create an account</a></footer>
 {% include "_client_footer.html" %}
 {% endblock %}

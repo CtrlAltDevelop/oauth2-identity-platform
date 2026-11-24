@@ -11,5 +11,6 @@
   <input id="password" name="password" type="password" autocomplete="current-password" required>
   <button type="submit">Sign in</button>
 </form>
+{% if upstream_name %}<p><a class="button secondary" href="/login/upstream">Continue with {{ upstream_name }}</a></p>{% endif %}
 <p><a href="/forgot">Forgot your password?</a> · <a href="/register">Create an account</a></p>
 {% endblock %}

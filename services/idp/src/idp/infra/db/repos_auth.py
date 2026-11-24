@@ -37,9 +37,16 @@ class UserRepository:
         row = await self._session.get(models.User, user_id)
         return None if row is None else _user(row)
 
-    async def create(self, email: str, display_name: str, password_hash: str) -> User | None:
+    async def create(
+        self, email: str, display_name: str, password_hash: str | None, tenant_id: str = "default"
+    ) -> User | None:
         """Returns None when the email is already registered."""
-        row = models.User(email=email, display_name=display_name, password_hash=password_hash)
+        row = models.User(
+            email=email,
+            display_name=display_name,
+            password_hash=password_hash,
+            tenant_id=tenant_id,
+        )
         try:
             async with self._session.begin_nested():
                 self._session.add(row)

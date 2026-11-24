@@ -79,7 +79,14 @@ def render(
     settings: Settings = request.app.state.settings
     token = get_cookie(request, CSRF_COOKIE) or secrets.token_urlsafe(CSRF_BYTES)
     response = templates.TemplateResponse(
-        request, template, {**(context or {}), "csrf_token": token}, status_code=status
+        request,
+        template,
+        {
+            **(context or {}),
+            "csrf_token": token,
+            "upstream_name": settings.upstream_name if settings.upstream_issuer else "",
+        },
+        status_code=status,
     )
     response.headers["Cache-Control"] = "no-store"
     set_cookie(response, settings, CSRF_COOKIE, token)

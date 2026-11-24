@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Security</h1>
 <p class="muted">{{ user.email }} · {% if user.email_verified %}verified{% else %}not verified{% endif %}</p>
-{% if notice %}<p role="status">{{ {'verification-sent':'Verification email sent.','wrong-password':'Password did not match.','totp-disabled':'Authenticator removed.','passkey-removed':'Passkey removed.','totp-exists':'Remove the current authenticator first.'}.get(notice, '') }}</p>{% endif %}
+{% if notice %}<p role="status">{{ {'verification-sent':'Verification email sent.','wrong-password':'Password did not match.','totp-disabled':'Authenticator removed.','passkey-removed':'Passkey removed.','totp-exists':'Remove the current authenticator first.','linked':'Account linked.'}.get(notice, '') }}</p>{% endif %}
 {% if not user.email_verified %}
 <form method="post" action="/account/verify/resend"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="secondary" type="submit">Resend verification email</button></form>
 {% endif %}
@@ -23,6 +23,8 @@
 {% else %}
 <form method="post" action="/account/totp/start"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Set up authenticator</button></form>
 {% endif %}
+{% if upstream_name %}<h2>{{ upstream_name }}</h2>
+<p><a class="button secondary" href="/account/upstream/link">Link {{ upstream_name }}</a></p>{% endif %}
 <h2>Passkeys</h2>
 <ul>{% for key in passkeys %}
 <li>{{ key.name }}

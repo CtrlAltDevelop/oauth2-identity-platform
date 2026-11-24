@@ -16,6 +16,7 @@ from idp.api import (
     admin_ops,
     device,
     discovery,
+    federation,
     health,
     jwks,
     login_mfa,
@@ -169,6 +170,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(userinfo.router)
     app.include_router(par.router)
     app.include_router(device.router)
+    app.include_router(federation.router)
     app.include_router(web.router)
     app.include_router(login_mfa.router)
     app.include_router(account.router)
