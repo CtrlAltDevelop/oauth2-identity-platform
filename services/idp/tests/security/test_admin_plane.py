@@ -334,3 +334,31 @@ async def test_admin_host_without_an_allowlist_is_refused_at_startup() -> None:
 
 
 _ = (datetime, UTC, re)
+
+
+async def test_origin_check_follows_fetch_metadata_and_refuses_an_explicit_null(
+    world: World,
+) -> None:
+    def post(headers: dict[str, str]) -> object:
+        browser = world.http()
+        return browser
+
+    async def attempt(headers: dict[str, str]) -> int:
+        browser = world.http()
+        await browser.get("/account/login")
+        response = await browser.post(
+            "/account/login",
+            data={"csrf_token": browser.cookies.get("csrf"), "email": EMAIL, "password": PASSWORD},
+            headers=headers,
+        )
+        return response.status_code
+
+    assert (
+        await attempt({"Sec-Fetch-Site": "same-origin", "Origin": "null"}) == 303
+    )  # Chrome + no-referrer
+    assert await attempt({"Sec-Fetch-Site": "cross-site", "Origin": "http://idp.test"}) == 403
+    assert await attempt({"Origin": "null"}) == 403  # no Fetch Metadata to vouch for it
+    assert await attempt({"Origin": "http://idp.test"}) == 303
+    assert await attempt({"Referer": "http://evil.test/page"}) == 403
+    assert await attempt({}) == 303  # a non-browser client; the CSRF token still applies
+    del post
