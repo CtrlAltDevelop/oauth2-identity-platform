@@ -123,6 +123,8 @@ class NewClient:
     require_par: bool = False
     mtls_thumbprints: list[str] | None = None
     tenant_id: str = "default"
+    require_signed_request: bool = False
+    security_profile: str | None = None
 
 
 class AdminService:
@@ -166,6 +168,8 @@ class AdminService:
             require_par=new.require_par,
             mtls_thumbprints=list(new.mtls_thumbprints or []),
             tenant_id=new.tenant_id,
+            require_signed_request=new.require_signed_request,
+            security_profile=new.security_profile,
         )
         try:
             async with self._db.begin_nested():
@@ -212,6 +216,8 @@ class AdminService:
                 raise AdminError(422, "1 to 10 redirect_uris are required for authorization_code")
             for uri in new.redirect_uris:
                 validate_redirect_uri(uri)
+        if new.security_profile is not None:
+            self._validate_profile(new)
         if new.token_endpoint_auth_method == AUTH_TLS and not new.mtls_thumbprints:
             raise AdminError(422, "tls_client_auth clients must register certificate thumbprints")
         if new.token_endpoint_auth_method == AUTH_PRIVATE_KEY_JWT and not (
@@ -225,6 +231,22 @@ class AdminService:
             validate_redirect_uri(new.initiate_login_uri)
         if new.backchannel_logout_uri:
             _reject_internal_host(new.backchannel_logout_uri)
+
+    @staticmethod
+    def _validate_profile(new: NewClient) -> None:
+        """A FAPI 2.0 style class (subset): confidential, strong auth, PAR, signed requests, and
+        sender-constrained tokens. It rejects weaker configurations; it is not a certification."""
+        if new.security_profile != "fapi2":
+            raise AdminError(422, "unknown security_profile (supported: fapi2)")
+        strong = new.token_endpoint_auth_method in (AUTH_PRIVATE_KEY_JWT, AUTH_TLS)
+        if new.client_type != "confidential" or not strong:
+            raise AdminError(422, "fapi2 needs a confidential client using private_key_jwt or mTLS")
+        if not (new.require_par and new.require_signed_request):
+            raise AdminError(422, "fapi2 requires require_par and require_signed_request")
+        if not (new.require_dpop or new.token_endpoint_auth_method == AUTH_TLS):
+            raise AdminError(422, "fapi2 requires DPoP or certificate-bound tokens")
+        if GRANT_CLIENT_CREDENTIALS in new.grant_types and len(new.grant_types) > 1:
+            raise AdminError(422, "fapi2 clients do not mix client_credentials with user grants")
 
     async def _link_scopes(self, client: models.Client, names: list[str]) -> None:
         if any(n.startswith("idp:admin:") for n in names):

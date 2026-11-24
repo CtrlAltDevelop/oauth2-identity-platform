@@ -1,13 +1,18 @@
 """Authorization endpoint logic (RFC 6749 §4.1, RFC 7636, RFC 8707, RFC 9207, spec §10.1)."""
 
+import json
 import re
 import secrets
+import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal
+from typing import Any, Literal, cast
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import structlog
+from joserfc import jwt
+from joserfc.errors import JoseError
+from joserfc.jwk import KeySet, KeySetSerialization
 
 from idp.domain.entities import GRANT_AUTHORIZATION_CODE, Client, IssuedCode, SsoSession
 from idp.domain.errors import InvalidRequest
@@ -29,6 +34,11 @@ MAX_NONCE_LENGTH = 256
 HANDLE_BYTES = 32
 CODE_BYTES = 32
 FAMILY_BYTES = 16
+REQUEST_ALGS = ["ES256", "RS256"]
+REQUEST_RESERVED = {"iss", "aud", "exp", "nbf", "iat", "jti", "request", "request_uri"}
+MAX_REQUEST_LIFETIME = 3600
+MAX_DETAILS = 5
+MAX_DETAILS_BYTES = 4096
 PAR_PREFIX = "urn:ietf:params:oauth:request_uri:"
 PAR_TTL = timedelta(seconds=90)
 PROMPTS = {"none", "login", "consent"}
@@ -78,7 +88,9 @@ class AuthorizeService:
         issuer: str,
         auth_request_ttl: int,
         code_ttl: int,
+        rar_types: frozenset[str] = frozenset(),
     ) -> None:
+        self._rar_types = rar_types
         self._clients, self._resources = clients, resources
         self._requests, self._codes, self._consents = requests, codes, consents
         self._client_sessions = client_sessions
@@ -93,6 +105,12 @@ class AuthorizeService:
         client = await self._clients.get_by_client_id(params.get("client_id", ""))
         if client is None or not client.is_active:
             raise AuthorizationPageError("Unknown or inactive application")
+        if "request" in params:
+            if "request_uri" in params:
+                raise AuthorizationPageError("Use either request or request_uri, not both")
+            params = await self._open_request_object(client, params)
+        elif client.require_signed_request and "request_uri" not in params:
+            raise AuthorizationPageError("This application must send a signed request object")
         if "request_uri" in params:  # RFC 9126: only the pushed parameters count
             stored = await self._pars.consume(
                 params["request_uri"], client.client_id, datetime.now(UTC)
@@ -139,6 +157,7 @@ class AuthorizeService:
         nonce = p.get("nonce")
         if nonce is not None and len(nonce) > MAX_NONCE_LENGTH:
             raise fail("invalid_request", "nonce is too long")
+        details = self._parse_details(p.get("authorization_details"), fail)
         dpop_jkt = p.get("dpop_jkt")
         if dpop_jkt is not None and not CHALLENGE_RE.match(dpop_jkt):  # a SHA-256 thumbprint
             raise fail("invalid_request", "dpop_jkt must be a base64url SHA-256 thumbprint")
@@ -162,16 +181,51 @@ class AuthorizeService:
             "code_challenge": p["code_challenge"],
             "nonce": nonce,
             "dpop_jkt": dpop_jkt,
+            "authorization_details": details,
             "prompt": prompt,
             "max_age": int(max_age) if max_age is not None else None,
             "login_done": False,
             "consent_done": False,
         }
 
+    async def _open_request_object(self, client: Client, params: dict[str, str]) -> dict[str, str]:
+        """JAR (RFC 9101): the parameters come from a JWT the client signed, not from the URL."""
+        if not client.jwks:
+            raise AuthorizationPageError("This application has no keys for signed requests")
+        try:
+            decoded = jwt.decode(
+                params["request"],
+                KeySet.import_key_set(cast(KeySetSerialization, client.jwks)),
+                algorithms=REQUEST_ALGS,
+            )
+            jwt.JWTClaimsRegistry(
+                leeway=30,
+                iss={"essential": True, "value": client.client_id},
+                aud={"essential": True, "value": self._issuer},
+                exp={"essential": True},
+            ).validate(decoded.claims)
+            if decoded.claims["exp"] - time.time() > MAX_REQUEST_LIFETIME:
+                raise ValueError("request object lives too long")
+        except (JoseError, ValueError, KeyError, TypeError) as exc:
+            raise AuthorizationPageError("The signed request is not valid") from exc
+        merged = {"client_id": client.client_id}
+        for name, value in decoded.claims.items():
+            if name in REQUEST_RESERVED or name == "client_id":
+                continue
+            merged[name] = value if isinstance(value, str) else json.dumps(value)
+        return merged
+
     async def push(self, client: Client, params: dict[str, str]) -> tuple[str, int]:
         """PAR (RFC 9126): validate now, so mistakes surface at the client, not in a browser."""
         if "request_uri" in params:
             raise InvalidRequest("request_uri must not be pushed")
+        if "request" in params:
+            try:
+                params = await self._open_request_object(client, params)
+            except AuthorizationPageError as exc:
+                raise InvalidRequest(str(exc)) from None
+        elif client.require_signed_request:
+            raise InvalidRequest("This client must push a signed request object")
         full = {**params, "client_id": client.client_id}
         if full.get("redirect_uri", "") not in client.redirect_uris:
             raise InvalidRequest("redirect_uri is not registered for this client")
@@ -215,9 +269,33 @@ class AuthorizeService:
                 error, "Interaction required", p["redirect_uri"], p["state"]
             )
 
+    def _parse_details(self, raw: str | None, fail: Any) -> list[dict[str, Any]] | None:
+        """RFC 9396: structured permissions for one transaction, from allowed types only."""
+        if raw is None:
+            return None
+        if not self._rar_types:
+            raise fail("invalid_request", "authorization_details is not supported")
+        try:
+            details = json.loads(raw)
+        except ValueError:
+            raise fail(
+                "invalid_authorization_details", "authorization_details is not JSON"
+            ) from None
+        valid = (
+            isinstance(details, list)
+            and 0 < len(details) <= MAX_DETAILS
+            and len(raw) <= MAX_DETAILS_BYTES
+            and all(isinstance(d, dict) and d.get("type") in self._rar_types for d in details)
+        )
+        if not valid:
+            raise fail("invalid_authorization_details", "Unknown or malformed authorization detail")
+        return list(details)
+
     async def _needs_consent(
         self, client: Client, p: dict[str, Any], session: SsoSession, scopes: frozenset[str]
     ) -> bool:
+        if p.get("authorization_details") and not p.get("consent_done"):
+            return True  # a per-transaction permission is confirmed every time, first-party too
         if client.first_party:
             return False
         if p.get("prompt") == "consent" and not p.get("consent_done"):
@@ -247,6 +325,9 @@ class AuthorizeService:
                 acr=session.acr,
                 amr=session.amr,
                 dpop_jkt=p.get("dpop_jkt"),
+                authorization_details=tuple(p["authorization_details"])
+                if p.get("authorization_details")
+                else None,
             ),
         )
         return build_redirect(

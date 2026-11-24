@@ -87,6 +87,8 @@ def _check_sanity(claims: dict[str, object]) -> None:
 
 
 def _to_principal(claims: dict[str, object]) -> Principal:
+    raw = claims.get("authorization_details")
+    raw_details: list[object] = raw if isinstance(raw, list) else []
     cnf = claims.get("cnf")
     jkt = cnf.get("jkt") if isinstance(cnf, dict) else None
     x5t = cnf.get("x5t#S256") if isinstance(cnf, dict) else None
@@ -106,4 +108,5 @@ def _to_principal(claims: dict[str, object]) -> Principal:
         actor=actor if isinstance(actor, str) else None,
         jkt=jkt if isinstance(jkt, str) else None,
         x5t=x5t if isinstance(x5t, str) else None,
+        details=tuple(d for d in raw_details if isinstance(d, dict)),
     )

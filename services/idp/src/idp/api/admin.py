@@ -61,6 +61,8 @@ class ClientIn(BaseModel):
     require_par: bool = False
     mtls_thumbprints: list[str] | None = Field(default=None, max_length=5)
     tenant_id: str = Field(default="default", pattern=r"^[a-z0-9-]{1,64}$")
+    require_signed_request: bool = False
+    security_profile: str | None = Field(default=None, pattern=r"^fapi2$")
 
 
 class ResourceIn(BaseModel):
@@ -123,6 +125,8 @@ def _client_json(client: models.Client) -> dict[str, Any]:
         "first_party": client.first_party,
         "status": client.status,
         "tenant_id": client.tenant_id,
+        "require_signed_request": client.require_signed_request,
+        "security_profile": client.security_profile,
         "require_dpop": client.require_dpop,
         "require_par": client.require_par,
         "post_logout_redirect_uris": client.post_logout_redirect_uris,

@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     # and the proxy addresses allowed to set it. Empty header: mTLS is off.
     mtls_cert_header: str = ""
     mtls_proxy_ips: str = ""
+    # RFC 9396 authorization_details types accepted (comma separated). Empty: RAR is off.
+    rar_types: str = ""
     admin_host: str = ""  # when set, /panel and /admin answer only on this Host
     admin_allowed_ips: str = ""  # comma separated CIDRs allowed to reach the admin plane
     login_rate_limit_per_minute: int = Field(default=5, gt=0)  # email + IP (§13.5)

@@ -11,7 +11,7 @@ CACHE = {"Cache-Control": f"public, max-age={METADATA_MAX_AGE}"}
 ACRS = ["urn:idp:acr:pwd", "urn:idp:acr:mfa"]
 
 
-def _oauth_metadata(issuer: str) -> dict[str, Any]:
+def _oauth_metadata(issuer: str, rar_types: str = "") -> dict[str, Any]:
     return {
         "issuer": issuer,
         "authorization_endpoint": f"{issuer}/authorize",
@@ -48,19 +48,27 @@ def _oauth_metadata(issuer: str) -> dict[str, Any]:
         "tls_client_certificate_bound_access_tokens": True,
         "token_endpoint_auth_signing_alg_values_supported": ["ES256", "RS256"],
         "authorization_response_iss_parameter_supported": True,
+        "request_parameter_supported": True,
+        "request_object_signing_alg_values_supported": ["ES256", "RS256"],
+        "authorization_details_types_supported": sorted(
+            t for t in rar_types.split(",") if t.strip()
+        ),
     }
 
 
 @router.get("/.well-known/oauth-authorization-server")
 async def metadata(request: Request) -> JSONResponse:
-    return JSONResponse(_oauth_metadata(request.app.state.settings.issuer), headers=CACHE)
+    return JSONResponse(
+        _oauth_metadata(request.app.state.settings.issuer, request.app.state.settings.rar_types),
+        headers=CACHE,
+    )
 
 
 @router.get("/.well-known/openid-configuration")
 async def openid_configuration(request: Request) -> JSONResponse:
     issuer = request.app.state.settings.issuer
     body = {
-        **_oauth_metadata(issuer),
+        **_oauth_metadata(issuer, request.app.state.settings.rar_types),
         "userinfo_endpoint": f"{issuer}/userinfo",
         "registration_endpoint": f"{issuer}/oidc/register",
         "end_session_endpoint": f"{issuer}/logout",

@@ -110,6 +110,7 @@ def authorize_service(request: Request, session: AsyncSession) -> AuthorizeServi
         settings.issuer,
         settings.auth_request_ttl,
         settings.code_ttl,
+        frozenset(t for t in settings.rar_types.split(",") if t.strip()),
     )
 
 

@@ -277,6 +277,9 @@ class CodeRepository:
                 acr=issued.acr,
                 amr=list(issued.amr),
                 dpop_jkt=issued.dpop_jkt,
+                authorization_details=list(issued.authorization_details)
+                if issued.authorization_details
+                else None,
                 expires_at=issued.expires_at,
             )
         )
@@ -311,6 +314,9 @@ class CodeRepository:
             acr=row.acr,
             amr=tuple(row.amr),
             dpop_jkt=row.dpop_jkt,
+            authorization_details=tuple(row.authorization_details)
+            if row.authorization_details
+            else None,
         )
 
     async def consumed_family(self, code: str) -> str | None:
@@ -421,6 +427,9 @@ class RefreshTokenRepository:
                 acr=grant.acr,
                 amr=list(grant.amr),
                 dpop_jkt=grant.dpop_jkt,
+                authorization_details=list(grant.authorization_details)
+                if grant.authorization_details
+                else None,
                 parent_id=parent_id,
                 created_at=now,
                 expires_at=grant.expires_at,
@@ -515,6 +524,9 @@ def _refresh(row: models.RefreshToken) -> RefreshGrant:
         acr=row.acr,
         amr=tuple(row.amr),
         dpop_jkt=row.dpop_jkt,
+        authorization_details=tuple(row.authorization_details)
+        if row.authorization_details
+        else None,
     )
 
 

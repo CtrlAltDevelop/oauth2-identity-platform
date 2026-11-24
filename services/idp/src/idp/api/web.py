@@ -216,7 +216,9 @@ async def consent_page(request: Request, db: Db) -> Response:
         return see_other("/")
     if await current_session(request, db) is None:
         return see_other("/login")
-    return render(request, "consent.html", {"client": view.client, "scopes": view.scopes})
+    details = view.params.get("authorization_details") or []
+    context = {"client": view.client, "scopes": view.scopes, "details": details}
+    return render(request, "consent.html", context)
 
 
 @router.post("/consent")

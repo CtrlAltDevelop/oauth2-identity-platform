@@ -70,9 +70,10 @@ class TokenResponse:
     id_token: str | None = None
     token_type: str = "Bearer"  # noqa: S105  # nosec B105 - RFC 6749 token type
     issued_token_type: str | None = None
+    authorization_details: tuple[dict[str, Any], ...] | None = None
 
-    def as_json(self) -> dict[str, str | int]:
-        body: dict[str, str | int] = {
+    def as_json(self) -> dict[str, Any]:
+        body: dict[str, Any] = {
             "access_token": self.access_token,
             "token_type": self.token_type,
             "expires_in": self.expires_in,
@@ -84,6 +85,8 @@ class TokenResponse:
             body["id_token"] = self.id_token
         if self.issued_token_type:
             body["issued_token_type"] = self.issued_token_type
+        if self.authorization_details:
+            body["authorization_details"] = list(self.authorization_details)
         return body
 
 
@@ -277,6 +280,7 @@ class TokenService:
             acr=grant.acr,
             amr=grant.amr,
             dpop_jkt=grant.dpop_jkt or jkt,
+            authorization_details=grant.authorization_details,
         )
         return await self._issue_user_tokens(
             client, next_grant, resource, (grant.id, now), (user, None)
@@ -302,6 +306,7 @@ class TokenService:
             acr=issued.acr,
             amr=issued.amr,
             dpop_jkt=jkt,
+            authorization_details=issued.authorization_details,
         )
 
     async def _issue_user_tokens(
@@ -326,6 +331,11 @@ class TokenService:
             acr=grant.acr,
             amr=list(grant.amr),
             jkt=grant.dpop_jkt,
+            **(
+                {"authorization_details": list(grant.authorization_details)}
+                if grant.authorization_details
+                else {}
+            ),
         )
         access = await self._keys.sign_access_token(claims)
         id_token = None
@@ -346,6 +356,7 @@ class TokenService:
             refresh,
             id_token,
             _token_type(grant.dpop_jkt),
+            authorization_details=grant.authorization_details,
         )
 
     def _claims(  # noqa: PLR0913

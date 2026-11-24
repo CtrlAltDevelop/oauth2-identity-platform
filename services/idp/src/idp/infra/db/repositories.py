@@ -59,6 +59,8 @@ class ClientRepository:
             serves=frozenset(row.audiences_served or []),
             mtls_thumbprints=frozenset(row.mtls_thumbprints or []),
             tenant_id=row.tenant_id,
+            require_signed_request=row.require_signed_request,
+            security_profile=row.security_profile,
         )
 
 

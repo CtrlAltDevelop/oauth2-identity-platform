@@ -5,6 +5,8 @@
 <h1>{{ client.name }} wants access</h1>
 <p class="muted">It will be able to:</p>
 <ul class="scopes">{% for scope in scopes %}<li><code>{{ scope }}</code></li>{% endfor %}</ul>
+{% if details %}<p class="muted">For this request only:</p>
+<ul class="scopes">{% for d in details %}<li><code>{{ d.type }}</code>{% for key, value in d.items() if key != 'type' %}<div class="muted">{{ key }}: {{ value }}</div>{% endfor %}</li>{% endfor %}</ul>{% endif %}
 <form method="post" action="/consent">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <button type="submit" name="decision" value="allow">Allow</button>

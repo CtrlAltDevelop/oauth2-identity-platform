@@ -108,6 +108,8 @@ class Client(TimestampMixin, Base):
     backchannel_logout_uri: Mapped[str | None] = mapped_column(String(2048), default=None)
     # APIs this client IS the resource server of (introspection, token-exchange subjects)
     tenant_id: Mapped[str] = mapped_column(String(64), default="default", index=True)
+    require_signed_request: Mapped[bool] = mapped_column(Boolean, default=False)  # JAR (RFC 9101)
+    security_profile: Mapped[str | None] = mapped_column(String(16), default=None)  # e.g. fapi2
     audiences_served: Mapped[list[str]] = mapped_column(JSON, default=list)
     # SHA-256 thumbprints (base64url) of the client certificates allowed for tls_client_auth
     mtls_thumbprints: Mapped[list[str]] = mapped_column(JSON, default=list)
@@ -208,6 +210,7 @@ class AuthorizationCode(Base):
     acr: Mapped[str] = mapped_column(String(64), default="urn:idp:acr:pwd")
     amr: Mapped[list[str]] = mapped_column(JSON, default=list)
     dpop_jkt: Mapped[str | None] = mapped_column(String(64), default=None)
+    authorization_details: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, default=None)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
 
@@ -230,6 +233,7 @@ class RefreshToken(Base):
     amr: Mapped[list[str]] = mapped_column(JSON, default=list)
     parent_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, default=None)
     dpop_jkt: Mapped[str | None] = mapped_column(String(64), default=None)
+    authorization_details: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # absolute, per family
     idle_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

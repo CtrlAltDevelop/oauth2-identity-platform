@@ -55,6 +55,8 @@ class Client:
     serves: frozenset[str] = frozenset()
     mtls_thumbprints: frozenset[str] = frozenset()
     tenant_id: str = DEFAULT_TENANT
+    require_signed_request: bool = False
+    security_profile: str | None = None
 
     @property
     def is_active(self) -> bool:
@@ -121,6 +123,7 @@ class IssuedCode:
     acr: str = ACR_PWD
     amr: tuple[str, ...] = ("pwd",)
     dpop_jkt: str | None = None
+    authorization_details: tuple[dict[str, Any], ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -140,6 +143,7 @@ class RefreshGrant:
     acr: str = ACR_PWD
     amr: tuple[str, ...] = ("pwd",)
     dpop_jkt: str | None = None
+    authorization_details: tuple[dict[str, Any], ...] | None = None
 
 
 @dataclass(frozen=True)
