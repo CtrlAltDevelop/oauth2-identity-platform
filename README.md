@@ -1,21 +1,94 @@
 # oauth2-identity-platform
 
-An OAuth2 / OpenID Connect Authorization Server built in Python to demonstrate modern token security (PKCE, DPoP, PAR, token exchange, passkeys). Educational project, not production-hardened; see `PROJECT_SPEC.md` §33 for limitations.
+An OAuth 2.0 / OpenID Connect authorization server (IdP) built in Python to show how modern
+token security fits together: PKCE, DPoP, PAR, refresh rotation with reuse detection, token
+exchange, device flow, passkeys and MFA, back-channel logout, and an audited admin plane.
+It comes with two sample resource servers, a shared verification library and demo clients.
 
-**Status:** Phase 0 (foundation). The full design is in [PROJECT_SPEC.md](PROJECT_SPEC.md).
+> **Educational project.** Not audited, not certified, not production-hardened. For production
+> use a maintained IdP (Keycloak, Authentik, ...). Read [Limitations](#limitations) first.
+
+## What it implements
+
+| Area | Standards |
+|---|---|
+| Core | OAuth 2.0 (RFC 6749), PKCE (7636, S256 only), Resource Indicators (8707), `iss` in responses (9207), Server Metadata (8414) |
+| Tokens | JWT access tokens (9068, `typ=at+jwt`), opaque rotating refresh tokens, revocation (7009), introspection (7662) |
+| OIDC | id_token, `/userinfo`, discovery, `nonce`, `acr`/`amr`/`auth_time`, RP-initiated and back-channel logout |
+| Proof of possession | DPoP (9449) with server nonces, bound refresh tokens, per-client `require_dpop` |
+| Request security | Pushed Authorization Requests (9126), per-client `require_par` |
+| Delegation | Token Exchange (8693) with policies and an `act` chain; device authorization (8628) |
+| Users | argon2id, TOTP + recovery codes, WebAuthn passkeys, e-mail verification and reset, progressive lockout, new-device alerts |
+| Operations | hash-chained audit log, two-person approvals, key rotation/revoke, app lifecycle (secret rotation, two-phase delete), Prometheus metrics, OpenTelemetry traces |
+
+Decisions are recorded in [docs/adr](docs/adr/README.md); the design source of truth is
+[PROJECT_SPEC.md](PROJECT_SPEC.md). Also: [architecture](docs/architecture.md),
+[flows](docs/flows/README.md), [threat model](docs/threat-model.md),
+[operations runbook](docs/operations.md), [attack/defense demos](docs/demo-attack-defense.md),
+[benchmark](docs/benchmark.md).
 
 ## Quick start
 
 ```bash
-make up                           # starts postgres, redis, idp
-curl localhost:8000/healthz       # {"status":"ok"}
+git clone <this repo> && cd oauth2-identity-platform
+make install          # uv sync + pre-commit
+make lite             # no Docker: SQLite; idp :8000, orders :8001, notify :8002, demo apps :3000/:3001
+```
+
+`make lite` seeds demo clients and prints each secret once. Then:
+
+1. Open http://localhost:8000/register, create a user, then open http://localhost:3000 (`demo-web`) and sign in.
+2. Turn on two-step verification at http://localhost:8000/account/security.
+3. Try the attacks: `DEMO_SERVICE_SECRET=<printed secret> make demo-attack N=1` (token theft, with and without DPoP).
+
+With Docker (Postgres, Redis, Mailpit, Prometheus, Grafana, Jaeger): `make up && make seed`.
+`make up-prod` runs the production-like stack. First admin: `make create-admin EMAIL=you@example.com`,
+then http://localhost:8000/panel.
+
+## Layout
+
+```
+services/idp          the authorization server (api → services → domain/infra)
+services/orders_api   sample resource server (also delegates to notify-api)
+services/notify_api   resource server that accepts only delegated tokens
+libs/resource_guard   token + DPoP verification and revocation checks for APIs
+clients/demo_web      sample web client (PKCE, logout, back-channel receiver)
+clients/demo_cli      device-flow CLI
+deploy/               seed, demos, benchmark, observability config
+docs/                 ADRs, threat model, runbook, flows
 ```
 
 ## Development
 
 ```bash
-make install   # uv sync + pre-commit
-make check     # lint, types, tests, security
+make check     # lint, mypy strict, tests (SQLite), bandit, pip-audit
+make test-pg   # integration tests on real Postgres (needs Docker)
 ```
+
+### Security review
+
+A static review of phases 3 to 8 found three HIGH and several MEDIUM issues; the HIGH ones and
+the cheap MEDIUM ones are fixed, the rest are listed as open in
+[docs/threat-model.md](docs/threat-model.md). It was not a penetration test.
+
+### Honest status of the tests
+
+Phases 2 to 8 were built with the test suite **deferred by decision**: they were verified by
+manual smoke runs of each flow (refresh rotation and reuse, OIDC and MFA, logout and audit
+chain, DPoP and PAR, token exchange and device flow, approvals and key rotation), not by an
+automated suite. Four existing tests currently fail because they assert the old behaviour
+(`/token` rejecting `authorization_code` and `refresh_token`, and the exact `WWW-Authenticate`
+text). Writing the missing security tests, `tests/security/` for every control in the threat
+model, is the next piece of work, and `make check` will not gate on coverage until it is done.
+
+## Limitations
+
+- Educational and unaudited; OpenID conformance is prepared but **not run** ([docs/conformance](docs/conformance/README.md)).
+- Single region, one Postgres, one Redis; lite mode rate limits and replay stores are per process.
+- No SAML, LDAP/SCIM, KMS/HSM keystore, mTLS client auth, Dynamic Client Registration or multi-tenancy.
+- Admin plane is separated by Host/IP middleware, not by a second listener process.
+- Anomaly detection is one heuristic (unknown device ⇒ e-mail), not risk scoring.
+- Performance: about 40 token requests/s per process with `client_secret_basic`, bounded by Argon2 ([docs/benchmark.md](docs/benchmark.md)).
+- Not done from the packaging phase: demo video/GIF, a hosted demo, and a published article draft is in [docs/article.md](docs/article.md).
 
 License: Apache-2.0.

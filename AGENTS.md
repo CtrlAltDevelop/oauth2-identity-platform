@@ -6,12 +6,15 @@ Canonical instructions for coding agents. `PROJECT_SPEC.md` is the design source
 OAuth2/OIDC Authorization Server ("IdP") in Python 3.12+, FastAPI, SQLAlchemy 2 async, PostgreSQL 16, Redis 7. Layering: `api → services → domain/infra`, no reverse imports. Protocol logic must be testable without HTTP.
 
 ## Status
-Phase 0 (foundation) done. Next: Phase 1 (keystore, `/jwks.json`, `client_credentials`, `resource_guard`, `orders-api`). Track progress in `PROJECT_SPEC.md` §21.
+Phases 0 and 1 done. Phases 2 to 8 built; Phase 9 partly (docs, README, article draft; video, hosted demo not done). **Automated tests for phases 2 to 8 are deferred** (flows were smoke-verified by hand): writing `tests/security/` for every control in `docs/threat-model.md` is the next piece of work, plus fixing four stale tests (`test_other_grants_are_not_supported_yet`, two `test_guard.py` challenge-header tests). OpenID conformance is prepared, not run. Track progress in `PROJECT_SPEC.md` §21.
 
 ## Commands
 - `make install` — `uv sync` + pre-commit hooks
-- `make check` — lint, mypy strict, pytest (cov ≥ 80%), bandit, pip-audit
-- `make up` / `make down` — Docker Compose stack (creates `.env` from `.env.example`)
+- `make check` — lint, mypy strict, pytest (cov ≥ 80%, SQLite lite mode), bandit, pip-audit
+- `make test-pg` — integration tests on real Postgres (testcontainers, needs Docker)
+- `make lite` — no Docker: SQLite, idp :8000, orders-api :8001, notify-api :8002, demo-web :3000, demo-partner :3001 (`.dev/` holds the generated master key)
+- `make up` / `make down` — dev Docker stack (`docker-compose.yml` + `docker-compose.dev.yml`; creates `.env` with a generated `IDP_MASTER_KEY`); `make up-prod` runs the production-like stack; `make seed` loads demo clients into the dev stack; `make create-admin EMAIL=...` bootstraps the first admin; `make demo-attack N=1|2|5` runs attack/defense demos
+- Run apps with `uvicorn idp.main:create_app --factory` (no import-time app; settings need `IDP_MASTER_KEY`)
 
 ## Rules
 - TDD: write the failing test first, then the minimal implementation.

@@ -1020,7 +1020,7 @@ Run the OpenID Conformance Suite for the Basic OP + Config OP profiles; store re
 - No magic numbers: named constants in `config`/`constants`.
 - Explicit, typed errors; no `except: pass`.
 - Validation at boundaries with Pydantic.
-- Commits: `feat|fix|refactor|docs|test|chore|perf|ci: description`.
+- Commits: `<emoji> <type>(<scope>): <subject>` (see `docs/GIT_COMMIT_CONVENTIONS.md`).
 
 ### 19.4 Definition of Done (per phase)
 - [ ] Tests written and green, coverage ≥ 80%
@@ -1102,77 +1102,79 @@ A VPS with Docker Compose + Let's Encrypt (Traefik ACME); run an online demo (wi
 - [x] `idp-service` skeleton with `/healthz`, config, logging
 **Output:** `make up` starts an empty service and CI is green.
 
-### Phase 1 — Token core (week 2)
-- [ ] Models and migrations: users, clients, scopes, resources, signing_keys
-- [ ] Keystore: key generation, JWKS, signing
-- [ ] `/token` with `client_credentials` + `/jwks.json`
-- [ ] `resource_guard` v1 (verify, aud, scope) + `orders-api`
-- [ ] Tests: valid/invalid tokens, alg confusion, scope
-**Output:** service-to-service works; demo with curl.
+### Phase 1 — Token core (week 2) — DONE
+- [x] Models and migrations: users, clients, scopes, resources, signing_keys
+- [x] Keystore: key generation, JWKS, signing
+- [x] `/token` with `client_credentials` + `/jwks.json`
+- [x] `resource_guard` v1 (verify, aud, scope) + `orders-api`
+- [x] Tests: valid/invalid tokens, alg confusion, scope
+**Output:** service-to-service works; demo with curl. (Built with `client_secret_basic` **and** `private_key_jwt`, lite SQLite mode and a Postgres integration suite; see ADRs 0004, 0012, 0013.)
 
-### Phase 2 — Users and Authorization Code + PKCE (weeks 3–4)
-- [ ] Registration/login (argon2), session, secure cookie
-- [ ] `/authorize`, login/consent page, `/token` (authorization_code)
-- [ ] Client-aware login page + `/` client-ID entry page (§32), minimal Admin API for clients/resources/scopes (§31, stage A)
-- [ ] Mandatory PKCE S256, single-use code, redirect_uri matching
-- [ ] Discovery metadata (RFC 8414), `typ=at+jwt`
-- [ ] `demo-web` with the complete flow
-- [ ] Security tests for authorize/PKCE/code
+### Phase 2 — Users and Authorization Code + PKCE (weeks 3–4) — BUILT, tests deferred
+- [x] Registration/login (argon2), session, secure cookie
+- [x] `/authorize`, login/consent page, `/token` (authorization_code)
+- [x] Client-aware login page + `/` client-ID entry page (§32), minimal Admin API for clients/resources/scopes (§31, stage A)
+- [x] Mandatory PKCE S256, single-use code, redirect_uri matching
+- [x] Discovery metadata (RFC 8414), `typ=at+jwt`
+- [x] `demo-web` with the complete flow
+- [ ] Security tests for authorize/PKCE/code (**deferred**: tests are written after all phases)
 **Output:** user login from `demo-web` and a call to `orders-api`.
+**Built:** open registration, identifier-first client-aware login (§32), consent for third-party clients only, PKCE S256, RFC 9207 `iss`, RFC 8414 metadata, `/` client-ID entry page (`initiate_login_uri`), Admin API stage A (`/admin/clients|resources|scopes`, bearer `idp:admin:*`), `demo-web` (FastAPI + Jinja). Verified only by a one-off smoke run so far.
 
-### Phase 3 — Refresh, Revoke, Introspect (week 5)
-- [ ] Refresh token with rotation + reuse detection (family)
-- [ ] `/revoke`, `/introspect`
-- [ ] Redis denylist (`jti`, `sid`) and revocation modes in `resource_guard`
-- [ ] Cleanup job
-**Output:** refresh-theft demo ⇒ family revoked.
+### Phase 3 — Refresh, Revoke, Introspect (week 5) — BUILT, tests deferred
+- [x] Refresh token with rotation + reuse detection (family)
+- [x] `/revoke`, `/introspect`
+- [x] Redis denylist (`jti`, `sid`, `client`) and revocation modes in `resource_guard` (`none | denylist | introspect`)
+- [x] Cleanup job
+**Output:** refresh-theft demo ⇒ family revoked (`make demo-attack N=5`).
 
-### Phase 4 — OIDC and MFA (weeks 6–7)
-- [ ] id_token, `/userinfo`, `openid-configuration`, `nonce`, `acr/amr/auth_time`
-- [ ] TOTP + recovery codes
-- [ ] WebAuthn/Passkeys (registration and login)
-- [ ] Email verification and password recovery (Mailpit)
-- [ ] Progressive lockout, rate limiting
-- [ ] Run OpenID Conformance (Basic OP)
-**Output:** conformant OIDC Provider + MFA.
+### Phase 4 — OIDC and MFA (weeks 6–7) — BUILT, tests deferred
+- [x] id_token, `/userinfo`, `openid-configuration`, `nonce`, `acr/amr/auth_time`
+- [x] TOTP + recovery codes
+- [x] WebAuthn/Passkeys (registration and login)
+- [x] Email verification and password recovery (Mailpit)
+- [x] Progressive lockout, rate limiting
+- [ ] Run OpenID Conformance (Basic OP): **prepared, not run** (`docs/conformance/README.md`)
+**Output:** OIDC Provider + MFA; conformance still to be run.
 
-### Phase 5 — Session, Consent and Logout (week 8)
-- [ ] Client Session, `/account/sessions` and `/account/apps` pages
-- [ ] Stored, revocable consent
-- [ ] RP-Initiated + Back-Channel Logout
-- [ ] Simple anomaly detection + alert email
-- [ ] Admin Panel v1 (§31, stage B): bootstrap admin, clients list/detail, sessions, audit viewer
-**Output:** SSO across two apps and Single Logout.
+### Phase 5 — Session, Consent and Logout (week 8) — BUILT, tests deferred
+- [x] Client Session, `/account/sessions` and `/account/apps` pages
+- [x] Stored, revocable consent
+- [x] RP-Initiated + Back-Channel Logout
+- [x] Simple anomaly detection + alert email (new device)
+- [x] Admin Panel v1 (§31, stage B): bootstrap admin, clients list/detail, sessions, audit viewer
+**Output:** SSO across `demo-web` and `demo-partner` and Single Logout.
 
-### Phase 6 — Advanced security: DPoP, PAR, RFC 9207, Resource Indicators (weeks 9–10)
-- [ ] DPoP in `/token`, refresh and `resource_guard` + nonce + replay store
-- [ ] PAR, `iss` in response, `resource` ⇒ `aud`
-- [ ] Per-client `require_dpop/require_par`
-- [ ] DPoP tests (replay, htm/htu, ath, jkt)
-- [ ] **Attack/defense demo** (§22)
-**Output:** a stolen token is useless; recorded demo (GIF/video).
+### Phase 6 — Advanced security: DPoP, PAR, RFC 9207, Resource Indicators (weeks 9–10) — BUILT, tests deferred
+- [x] DPoP in `/token`, refresh and `resource_guard` + nonce + replay store
+- [x] PAR, `iss` in response, `resource` ⇒ `aud`
+- [x] Per-client `require_dpop/require_par`
+- [ ] DPoP tests (replay, htm/htu, ath, jkt): **deferred**; checked by smoke run only
+- [x] **Attack/defense demo** (§22): D1, D2, D5 scripted; see `docs/demo-attack-defense.md`
+**Output:** a stolen token is useless (`make demo-attack N=1`); recorded GIF/video not made.
 
-### Phase 7 — Token Exchange and Device Flow (week 11)
-- [ ] RFC 8693 with policy and `act`
-- [ ] `notify-api` and the delegation chain
-- [ ] RFC 8628 + `demo-cli`
+### Phase 7 — Token Exchange and Device Flow (week 11) — BUILT, tests deferred
+- [x] RFC 8693 with policy and `act`
+- [x] `notify-api` and the delegation chain
+- [x] RFC 8628 + `demo-cli`
 **Output:** three services with delegation, plus a CLI.
 
-### Phase 8 — Operations and polish (weeks 12–13)
-- [ ] Full observability (metrics, dashboards, traces, audit chain)
-- [ ] Admin API and Panel complete (§31, stage C): keys, users, exchange policies, two-person approvals, step-up on destructive actions
-- [ ] **App lifecycle (§28):** add app, approve/suspend, secret rotation, two-phase remove, user-side "remove access" (can start as early as Phase 5, since `/account/apps` already needs consent revocation)
-- [ ] Security hardening items from §29 (admin step-up, two-person delete, CSRF, secret scanning, KMS option)
-- [ ] (Optional) mTLS, Dynamic Client Registration (+RFC 7592), `tenant_id`, §30 extensions
-- [ ] Load test and benchmark
-- [ ] Final threat model, all ADRs
+### Phase 8 — Operations and polish (weeks 12–13) — BUILT, tests deferred
+- [x] Observability: metrics, dashboard, traces, audit chain (Prometheus, Grafana, Jaeger in the dev stack)
+- [x] Admin API and Panel complete (§31, stage C): keys, users, exchange policies, two-person approvals, step-up on destructive actions (no `ETag/If-Match` or `Idempotency-Key` yet)
+- [x] **App lifecycle (§28):** add app, approve/suspend, secret rotation, two-phase remove, user-side "remove access"
+- [x] Security hardening from §29: admin step-up, two-person actions, CSRF + Origin check, admin host/IP limits, secret scanning (gitleaks in CI); KMS option **not built**
+- [ ] (Optional) mTLS, Dynamic Client Registration (+RFC 7592), `tenant_id`, §30 extensions: **not built**
+- [x] Load test and benchmark (`docs/benchmark.md`)
+- [x] Threat model, all ADRs (0001–0013)
 
-### Phase 9 — Portfolio packaging (week 14)
-- [ ] Final README (diagrams, demo GIF, 3-command quick start)
-- [ ] 3–5 minute video
+### Phase 9 — Portfolio packaging (week 14) — PARTLY DONE
+- [x] Final README (quick start, standards table, honest limitations); diagrams are Mermaid in `docs/`
+- [ ] 3–5 minute video / demo GIF
 - [ ] Deploy an online demo (optional)
-- [ ] Write an article/post explaining design decisions
-- [ ] Final security review
+- [x] Article draft (`docs/article.md`)
+- [x] Security review pass: static review done, HIGH findings fixed, open items in `docs/threat-model.md`
+**Output:** repository is presentable; recording, hosting and the automated test suite remain.
 
 ### Phase dependency matrix
 `0 → 1 → 2 → 3 → (4 ∥ 5) → 6 → 7 → 8 → 9` (phases 4 and 5 are partly parallelizable).
@@ -1232,6 +1234,7 @@ Each "without defense" demo is enabled by a feature flag (`DEMO_INSECURE_MODE=tr
 | 0010 | Token Exchange for delegation instead of passing tokens through |
 | 0011 | Audit format with hash chain |
 | 0012 | Monorepo layout and the `resource_guard` library |
+| 0013 | Lite mode (SQLite + in-memory replay) and two compose files |
 
 ADR template: `Context → Decision → Alternatives → Consequences → Status`.
 
