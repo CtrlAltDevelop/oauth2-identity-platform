@@ -108,19 +108,26 @@ def dex_login(page: Page, email: str) -> None:
 
 
 def test_a_new_user_signs_in_through_dex_and_a_returning_one_is_recognised(
-    federated_server: str, fed_page: Page
+    federated_server: str, browser: Browser
 ) -> None:
     for _ in range(2):  # first visit creates the account, the second finds the linked identity
-        fed_page.context.clear_cookies()
-        fed_page.goto(authorize_url(federated_server))
-        fed_page.get_by_role("link", name="Continue with Dex").click()
-        dex_login(fed_page, DEX_USER)
-        fed_page.wait_for_url(re.compile("/consent|" + re.escape(PARTNER_CB)), timeout=30000)
-        if "/consent" in fed_page.url:
-            fed_page.get_by_role("button", name="Allow").click()
-            fed_page.wait_for_url(re.compile(re.escape(PARTNER_CB)))
+        context = (
+            browser.new_context()
+        )  # a new context, not clear_cookies(): that crashes Playwright's WebKit driver
+        context.route(
+            f"{PARTNER_CB}**", lambda route: route.fulfill(status=200, body="partner callback")
+        )
+        page = context.new_page()
+        page.goto(authorize_url(federated_server))
+        page.get_by_role("link", name="Continue with Dex").click()
+        dex_login(page, DEX_USER)
+        page.wait_for_url(re.compile("/consent|" + re.escape(PARTNER_CB)), timeout=30000)
+        if "/consent" in page.url:
+            page.get_by_role("button", name="Allow").click()
+            page.wait_for_url(re.compile(re.escape(PARTNER_CB)))
 
-        assert "code=" in fed_page.url and "iss=" in fed_page.url
+        assert "code=" in page.url and "iss=" in page.url
+        context.close()
 
 
 def test_dex_cannot_take_over_an_existing_local_account_by_email(

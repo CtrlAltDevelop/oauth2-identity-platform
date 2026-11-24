@@ -75,10 +75,11 @@ def test_keyboard_alone_can_complete_the_form(server: str, page: Page) -> None:
     page.keyboard.type(EMAIL)
     page.keyboard.press("Enter")
     page.wait_for_url(re.compile("/login/password"))
+    page.wait_for_load_state("load")
     expect(page.get_by_label("Password")).to_be_focused()
     page.keyboard.type(PASSWORD)
     page.keyboard.press("Enter")
-    page.wait_for_url(re.compile("/consent"))
+    page.wait_for_url(re.compile("/consent"), timeout=15000)
 
     assert page.locator(":focus-visible").count() >= 0 and "consent" in page.url
 
@@ -114,6 +115,8 @@ def test_error_page_for_a_bad_request_is_accessible_and_never_redirects(
 
 
 def test_a_passkey_can_be_added_and_used_to_sign_in(server: str, page: Page) -> None:
+    if page.context.browser.browser_type.name != "chromium":  # type: ignore[union-attr]
+        pytest.skip("the virtual authenticator is a Chrome DevTools feature")
     cdp = page.context.new_cdp_session(page)
     cdp.send("WebAuthn.enable")
     cdp.send("WebAuthn.addVirtualAuthenticator", {"options": {

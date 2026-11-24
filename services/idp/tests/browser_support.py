@@ -32,6 +32,9 @@ async def seed(database_url: str) -> None:
             name="Partner <img src=x onerror=\"window.__xss=1\">", first_party=False,
         )  # fmt: skip
         await add_user(db, EMAIL, PASSWORD)
+        await add_client(
+            db, "sdk-svc", ["orders:read"], secret="sdk-test-secret"
+        )  # for the SDK tests
     await engine.dispose()
 
 

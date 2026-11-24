@@ -12,7 +12,7 @@ from pathlib import Path
 import httpx
 import pytest
 from browser_support import PARTNER_CB, free_port, seed
-from playwright.sync_api import Browser, Page, sync_playwright
+from playwright.sync_api import Browser, Page, Playwright, sync_playwright
 
 
 @pytest.fixture(scope="session")
@@ -26,6 +26,7 @@ def server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
         "IDP_DATABASE_URL": f"sqlite+aiosqlite:///{tmp / 'b.db'}",
         "IDP_MASTER_KEY": base64.b64encode(os.urandom(32)).decode(),
         "IDP_REDIS_URL": "",
+        "IDP_LOGIN_RATE_LIMIT_PER_MINUTE": "1000",  # one user signs in many times in a minute here
         "IDP_CLEANUP_INTERVAL": "0",
         "IDP_WEBHOOK_INTERVAL": "0",
         "IDP_LOG_LEVEL": "WARNING",
@@ -51,15 +52,32 @@ def server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
         proc.wait(timeout=10)
 
 
+ENGINES = [
+    "chrome",
+    "firefox",
+    "webkit",
+]  # system Chrome, Playwright's Firefox, Playwright's WebKit
+
+
 @pytest.fixture(scope="session")
-def browser() -> Iterator[Browser]:
-    with sync_playwright() as p:
-        try:
-            chrome = p.chromium.launch(channel="chrome", headless=True)
-        except Exception as exc:  # no Chrome on this machine
-            pytest.skip(f"Chrome is not available: {exc}")
-        yield chrome
-        chrome.close()
+def playwright_driver() -> Iterator[Playwright]:
+    with (
+        sync_playwright() as driver
+    ):  # one driver for all engines: nesting several breaks the connection
+        yield driver
+
+
+@pytest.fixture(scope="session", params=ENGINES)
+def browser(request: pytest.FixtureRequest, playwright_driver: Playwright) -> Iterator[Browser]:
+    try:
+        if request.param == "chrome":
+            engine = playwright_driver.chromium.launch(channel="chrome", headless=True)
+        else:
+            engine = getattr(playwright_driver, request.param).launch(headless=True)
+    except Exception as exc:  # engine not installed on this machine
+        pytest.skip(f"{request.param} is not available: {exc}")
+    yield engine
+    engine.close()
 
 
 @pytest.fixture
@@ -75,8 +93,9 @@ def page(browser: Browser) -> Iterator[Page]:
 
 @pytest.fixture(autouse=True)
 def forget_consent(server: str) -> None:
-    """Each test starts as a first visit: no remembered consent, no old sessions."""
+    """Each test starts as a first visit: no remembered consent and no second factors left behind."""
     import sqlite3  # noqa: PLC0415
 
     with sqlite3.connect(os.environ["BROWSER_TEST_DB"]) as db:
-        db.execute("DELETE FROM consents")
+        for table in ("consents", "webauthn_credentials", "totp_credentials", "recovery_codes"):
+            db.execute(f"DELETE FROM {table}")  # noqa: S608 - fixed names, test database
