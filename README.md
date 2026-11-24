@@ -8,6 +8,8 @@ It comes with two sample resource servers, a shared verification library and dem
 > **Educational project.** Not audited, not certified, not production-hardened. For production
 > use a maintained IdP (Keycloak, Authentik, ...). Read [Limitations](#limitations) first.
 
+![demo: sign-in, SSO to a second app, single logout, and live attack demos](docs/media/demo.gif)
+
 ## What it implements
 
 | Area | Standards |
@@ -66,9 +68,30 @@ docs/                 ADRs, threat model, runbook, flows
 
 ```bash
 make check     # lint, mypy strict, tests (SQLite), bandit, pip-audit
-make test-browser  # real Chrome: flows, XSS, CSP, reflow, axe, passkeys
+make test-browser  # real browsers: flows, XSS, CSP, axe, passkeys, SDK, independent RP, fuzz, load
 make test-pg-all   # the whole suite on real Postgres + Redis (needs Docker)
+make test-stack    # the real compose stack, deployment files, gitleaks (make up && make seed first)
 ```
+
+### Security review
+
+A static review of phases 3 to 8 found three HIGH and several MEDIUM issues; all HIGH ones and
+most others are fixed, the remainder are listed as open in
+[docs/threat-model.md](docs/threat-model.md). It was not a penetration test.
+
+### Tests
+
+Four layers, all in [docs/testing.md](docs/testing.md): the default suite (about 300 tests, ~91%
+coverage), the same suite on **real Postgres + Redis**, browser tests in **real Chrome and WebKit**
+(axe accessibility scans, passkeys, an independent OpenID client library, fuzzing), and end-to-end
+tests against the **real compose stack** (SMTP, Prometheus, Grafana, Jaeger, SSO and single logout).
+The Vault keystore ran against a real Vault, mTLS through a real nginx, social login against a real
+Dex, and the Helm chart and Terraform module were validated with the real tools. Every scenario
+D1 to D15 in [docs/demo-attack-defense.md](docs/demo-attack-defense.md) has a test.
+
+Not covered, plainly: the **OpenID conformance suite was not run** (the independent RP check is
+evidence, not certification), Firefox could not launch on the development machine, screen readers
+are untested, and nothing was deployed to a cloud.
 
 ### Security review
 
@@ -112,10 +135,10 @@ is listed in [docs/threat-model.md](docs/threat-model.md). A rough ASVS map is i
 - Educational and unaudited; OpenID conformance is prepared but **not run** ([docs/conformance](docs/conformance/README.md)).
 - Single region, one Postgres, one Redis; lite mode rate limits and replay stores are per process.
 - No SAML or LDAP/SCIM. Multi-tenancy is scoping only (users, clients), not per-tenant keys, branding or row-level security.
-- Verified only against mocks or by smoke run: the Vault keystore (mock of the Transit API), upstream social login (mock provider), mTLS (a generated certificate, no real TLS terminator). The Helm chart and Terraform module are unvalidated.
+- Verified against real systems, with limits: Vault (a dev server), mTLS (nginx), social login (Dex only), the Helm chart and Terraform module (validated, never applied to a cluster).
 - Admin plane is separated by Host/IP middleware, not by a second listener process.
 - Anomaly detection is one heuristic (unknown device ⇒ e-mail), not risk scoring.
 - Performance: about 40 token requests/s per process with `client_secret_basic`, bounded by Argon2 ([docs/benchmark.md](docs/benchmark.md)).
-- Not done from the packaging phase: demo video/GIF, a hosted demo, and a published article draft is in [docs/article.md](docs/article.md).
+- Not done: a hosted demo (see [docs/deploy-online.md](docs/deploy-online.md)) and the official OpenID conformance run. The demo recording is [docs/media/demo.gif](docs/media/demo.gif) ([webm](docs/media/demo.webm), 52 s); the article draft is [docs/article.md](docs/article.md).
 
 License: Apache-2.0.

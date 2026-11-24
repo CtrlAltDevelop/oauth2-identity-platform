@@ -1134,7 +1134,7 @@ A VPS with Docker Compose + Let's Encrypt (Traefik ACME); run an online demo (wi
 - [x] WebAuthn/Passkeys (registration and login)
 - [x] Email verification and password recovery (Mailpit)
 - [x] Progressive lockout, rate limiting
-- [ ] Run OpenID Conformance (Basic OP): **prepared, not run** (`docs/conformance/README.md`)
+- [ ] Run OpenID Conformance (Basic OP): **official suite not run** (needs public https; `docs/conformance/README.md`). Independent strict-RP evidence exists (`test_independent_rp.py`)
 **Output:** OIDC Provider + MFA; conformance still to be run.
 
 ### Phase 5 — Session, Consent and Logout (week 8) — DONE
@@ -1145,13 +1145,13 @@ A VPS with Docker Compose + Let's Encrypt (Traefik ACME); run an online demo (wi
 - [x] Admin Panel v1 (§31, stage B): bootstrap admin, clients list/detail, sessions, audit viewer
 **Output:** SSO across `demo-web` and `demo-partner` and Single Logout.
 
-### Phase 6 — Advanced security: DPoP, PAR, RFC 9207, Resource Indicators (weeks 9–10) — DONE except the recording
+### Phase 6 — Advanced security: DPoP, PAR, RFC 9207, Resource Indicators (weeks 9–10) — DONE
 - [x] DPoP in `/token`, refresh and `resource_guard` + nonce + replay store
 - [x] PAR, `iss` in response, `resource` ⇒ `aud`
 - [x] Per-client `require_dpop/require_par`
-- [x] DPoP tests (replay, htm/htu, ath, jkt) in `services/idp/tests/security/test_dpop_and_par.py` (written late; not committed with the feature)
+- [x] DPoP tests (replay, htm/htu, ath, jkt) in `services/idp/tests/security/test_dpop_and_par.py`, plus an independent RP library's DPoP client against our server
 - [x] **Attack/defense demo** (§22): D1, D2, D5 scripted; see `docs/demo-attack-defense.md`
-**Output:** a stolen token is useless (`make demo-attack N=1`); recorded GIF/video not made.
+**Output:** a stolen token is useless (`make demo-attack N=1`); recorded in `docs/media/demo.gif` and `demo.webm`.
 
 ### Phase 7 — Token Exchange and Device Flow (week 11) — DONE
 - [x] RFC 8693 with policy and `act`
@@ -1167,15 +1167,15 @@ A VPS with Docker Compose + Let's Encrypt (Traefik ACME); run an online demo (wi
 - [x] Dynamic Client Registration (+RFC 7592) at `/oidc/register` (initial access token = admin bearer; new clients start `pending`)
 - [x] mTLS client auth (RFC 8705, pinned thumbprints behind a trusted proxy) with certificate-bound tokens
 - [x] `tenant_id` scoping on users and clients (not full multi-tenancy, see ADR 0014)
-- [x] KMS option: Vault Transit keystore backend (`IDP_KEYSTORE=vault`; verified against a mock of the API only)
+- [x] KMS option: Vault Transit keystore backend (`IDP_KEYSTORE=vault`; verified against a real Vault dev server)
 - [x] §30 extensions built: RAR (E1), JAR + `fapi2` profile subset (E2), webhooks (E5), upstream social login (E6, mock only), risk-based sign-in (E7), privacy export/erasure (E8), SDKs (E9), Helm/Terraform examples (E10, unvalidated). Not built: nothing left from E1 to E10 except what ADR 0014 lists as limits
 - [x] Load test and benchmark (`docs/benchmark.md`)
 - [x] Threat model, all ADRs (0001–0013)
 
-### Phase 9 — Portfolio packaging (week 14) — PARTLY DONE (recording and hosting need things this environment lacks)
+### Phase 9 — Portfolio packaging (week 14) — DONE except the hosted demo
 - [x] Final README (quick start, standards table, honest limitations); diagrams are Mermaid in `docs/`
-- [ ] 3–5 minute video / demo GIF
-- [ ] Deploy an online demo (optional)
+- [x] Demo recording: `docs/media/demo.gif` and `demo.webm` (52 s: sign-in, SSO, single logout, live attack demos). Shorter than the 3-5 minutes the plan asked for
+- [ ] Deploy an online demo (optional): needs your hosting account and domain; the checklist is `docs/deploy-online.md`
 - [x] Article draft (`docs/article.md`)
 - [x] Security review pass: static review done, HIGH findings fixed, open items in `docs/threat-model.md`
 **Output:** repository is presentable; recording, hosting and the automated test suite remain.
@@ -1618,18 +1618,18 @@ Playwright e2e: login shows the right client name/logo for two different clients
 ### Appendix A — Final pre-release checklist
 
 - [x] All tests green; coverage ≥ 80% (294 default tests at 90.8%, 12 browser tests, 299 on Postgres)
-- [ ] No secrets in the repo/history (`gitleaks` runs in CI; not run locally here)
+- [x] No secrets in the repo/history (gitleaks over all commits; three reviewed false positives in `.gitleaksignore`)
 - [x] `pip-audit` shows no known High/Critical vulnerabilities (re-run on each release commit)
 - [x] All scenarios D1–D15 covered by automated tests; D1, D2, D5 also scripted (`docs/demo-attack-defense.md`)
 - [x] App add/remove lifecycle (§28) verified end to end: removed app's tokens rejected immediately (`test_admin_plane`)
 - [x] Admin plane hardening (§29.1) in place; audit chain verifies (`test_admin_plane`, `test_panel_and_account`)
-- [ ] README, diagrams, demo GIF (README and Mermaid diagrams done; no GIF)
+- [x] README, diagrams, demo GIF
 - [x] ADRs and Threat Model complete (0001–0014; threat model lists open items)
-- [ ] `docker compose up` works from scratch on a clean machine (compose files are written, not run in this environment)
+- [x] `docker compose up` works from scratch (built and run with a fresh project; `make test-stack` passes)
 - [x] Honest "Limitations" section written (README, `docs/testing.md`, ADR 0014)
 - [x] `LICENSE` file added (Apache-2.0, §33.2) and referenced in the README and `pyproject.toml`
 - [x] Admin Panel + API (§31) and client-aware login (§32) acceptance tests green (Playwright in real Chrome for §32, axe scans included)
-- [ ] Conformance Suite re-run on the release commit; results in `docs/conformance/`
+- [ ] Conformance Suite re-run on the release commit: official suite not run; independent-RP evidence in `docs/conformance/`
 
 ### Appendix B — First practical steps (day one)
 

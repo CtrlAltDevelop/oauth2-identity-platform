@@ -74,11 +74,18 @@ through the session service (apps get back-channel logout); failed-login audit r
 identifier instead of the address.
 
 New surface and its limits: mTLS trusts a header from configured proxy addresses only (a
-mis-set proxy list is a bypass); federation never links by e-mail and requires the upstream to
-vouch for it, but was only exercised against a mock; risk blocking can lock out a real user on a
+mis-set proxy list is a bypass; the proxy must overwrite the header, which nginx does and a test
+proves); federation never links by e-mail and requires the upstream to vouch for it (exercised
+against Dex); risk blocking can lock out a real user on a
 new device after wrong passwords (they get an e-mail and can reset); webhooks send to a vetted
 IP and sign every body but the receiver must verify the signature and timestamp; the Vault
-backend trusts Vault's answer for the public key and signature length only.
+backend trusts Vault for the public key and the signature, and checks the signature length.
 
 Still open after this round: resource servers other than orders-api use per-process DPoP
 replay stores unless wired to Redis; the audit chain has no external anchor (ADR 0011).
+
+Fourth round (found by running real systems and fuzzing, all fixed): the SSRF guard blocked
+legitimate in-cluster logout targets, so it now has an explicit operator allowlist
+(`IDP_EGRESS_ALLOWED_NETWORKS`, empty by default); two admin endpoints returned 500 on huge paging
+values (bounded); the Origin check mis-handled real browsers (Fetch Metadata first); the demo apps
+shared a cookie across ports (per-app names).

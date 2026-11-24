@@ -2,59 +2,52 @@
 
 ```bash
 make test          # unit, security, SDK, demo apps, e2e on SQLite lite mode; coverage gate 80%
-make test-browser  # real Chrome (Playwright) against a live server: flows, XSS, CSP, reflow, axe, passkeys
-make test-pg-all   # the whole suite on real Postgres 16 + Redis 7 (Alembic-built schema), needs Docker
-make test-pg       # only the Postgres-specific tests (constraints, migrations)
-make test-all      # all three of the above
+make test-browser  # real browsers + live server: flows, XSS, CSP, reflow, axe, passkeys, TS SDK,
+                   # an independent OpenID client, schemathesis fuzzing, a load smoke test
+make test-pg-all   # the whole suite on real Postgres 16 + Redis 7 (Alembic-built schema)
+make test-stack    # the REAL compose stack (make up && make seed first), deployment files, gitleaks
+make test-all      # test + test-browser + test-stack + test-pg-all
 make check         # lint, mypy strict, tests, bandit, pip-audit
 ```
 
-Last full run: **default suite 294 tests at 90.8% coverage (gate 80%); browser suite 12 tests;
-the same suite plus the 5 Postgres tests = 299 passing on real Postgres + Redis.** The browser
-tests run separately because Playwright's sync mode keeps an event loop alive in the main thread,
-which breaks async fixtures that run after it.
+## What runs against what
+| Suite | Runs against | Notes |
+|---|---|---|
+| `make test` | the app in-process, SQLite | 294+ tests, ~91% coverage |
+| `make test-pg-all` | the app in-process, **real Postgres + Redis** | same tests, 5 more; migrations 0001-0015 applied by Alembic |
+| `integration/` | **real Vault** (dev server), **real nginx** terminating mTLS | real handshakes, real certificates |
+| `browser/` | a live uvicorn + **real Chrome and WebKit** (Firefox where it can launch) | see below |
+| `tests_stack/` | the **real compose stack**: images built, all containers, real SMTP (Mailpit), Prometheus, Grafana, Jaeger | plus Helm, Terraform, promtool and gitleaks in containers |
 
 ## Layout
 | Path | What it proves |
 |---|---|
-| `libs/resource_guard/tests` | token verification (alg confusion, `aud`, `typ`, skew), JWKS cache behaviour, guard challenges |
-| `libs/idp_client/tests` | the Python SDK: PKCE, DPoP proofs, nonce retry, PAR, error mapping |
-| `services/idp/tests/unit` | config validation, crypto, token and JWKS endpoints |
-| `services/idp/tests/security` | one file per area, each test is an attack or a control (see below) |
-| `services/idp/tests/integration` | Postgres-only behaviour (constraints) on real Postgres |
-| `services/idp/tests/browser` | real Chrome: sign-in with consent, XSS escaping, CSP headers, 320 px reflow, keyboard use, axe scans of every screen, a virtual-authenticator passkey ceremony |
-| `services/orders_api/tests`, `services/notify_api/tests` | the resource servers, including delegation and step-up |
-| `clients/demo_web/tests`, `clients/demo_cli/tests` | the demo apps: PKCE and state checks, back-channel logout verification, device polling |
-| `tests_e2e` | service-to-service flow across the IdP and orders-api |
+| `libs/resource_guard/tests`, `libs/idp_client/tests` | token and DPoP verification, JWKS cache, the Python SDK |
+| `services/idp/tests/unit`, `security` | one file per area; each test is an attack or a control (see `docs/demo-attack-defense.md`) |
+| `services/idp/tests/integration` | Postgres constraints, Vault, mTLS through nginx |
+| `services/idp/tests/browser` | sign-in with consent, XSS escaping, CSP, 320 px reflow, keyboard, axe scans, accessibility roles and names, a passkey ceremony (Chrome virtual authenticator), social login through a **real Dex**, the TypeScript SDK, an **independent OpenID RP** (panva `openid-client`), schemathesis fuzzing, a load smoke test |
+| `services/orders_api/tests`, `services/notify_api/tests`, `clients/*/tests` | resource servers (delegation, step-up), demo apps, device polling |
+| `tests_e2e`, `tests_stack` | service-to-service, and the whole stack |
 
-Security test files: `test_client_auth_and_token`, `test_refresh_and_codes`, `test_oidc_and_mfa`,
-`test_dpop_and_par`, `test_exchange_and_device`, `test_sessions_and_logout`, `test_admin_plane`,
-`test_panel_and_account`, `test_passkeys`, `test_step_up`, `test_authorize_and_ops`,
-`test_login_ui_and_admin_api`, `test_extensions`.
-
-## How the tests drive the system
-They sign in through the real HTML pages (CSRF included) with `deploy/scripts/idp_flow.py`, mint
-DPoP proofs with real keys, and run a software WebAuthn authenticator for passkeys. No endpoint is
-called around its guards. `tests/world.py` seeds a small world (resources, clients, a user) and
-`enrol_and_sign_in_with_mfa` produces a real `acr=mfa` session.
+## What the real-dependency runs found (all fixed)
+Sessions replaced by a new sign-in kept their tokens; `create-admin` had been emptied by a bad
+edit; demo-web's back-channel logout needed a package its image does not ship; the Origin check
+rejected every genuine browser form post (`no-referrer` makes Chrome send `Origin: null`); the
+sign-in page overflowed at 320 px; the SSRF guard blocked legitimate in-cluster logout targets
+(now an explicit operator allowlist); the two demo apps shared one cookie across ports; two admin
+endpoints overflowed the database integer on huge paging values (fuzzing).
 
 ## What is NOT covered (be honest about it)
-- **Against mocks only:** the Vault keystore (a stand-in for Transit's documented API), upstream
-  social login (a mock provider), mTLS (a generated certificate, no TLS terminator).
-- **Not tested at all:** the Helm chart and Terraform module, the TypeScript SDK (smoke-run by
-  hand against a live server, not in CI), Grafana/Prometheus config, Mailpit delivery over real SMTP,
-  the Docker images themselves (`docker compose up` was not run here).
-- **Browser coverage is one browser:** Chrome only; no Firefox/Safari, no screen-reader testing.
-  axe finds a subset of WCAG problems and only on the screens it scans.
-- **No load or fuzz job in CI:** `deploy/scripts/bench.py` is manual; schemathesis against
-  `docs/api/openapi.json` is a good next step.
-- **OpenID conformance** has not been run (`docs/conformance/README.md`).
-- Time-dependent behaviour (token expiry, idle session timeout, the 30 s TOTP step) is covered
-  where it can be without sleeping; the device-flow test does sleep ~10 s on purpose.
-
-## What the late tests found
-Writing these found real defects, all fixed: sessions replaced by a new sign-in kept their tokens;
-`create-admin` was emptied by a bad edit; demo-web's back-channel logout needed a package its image
-does not ship; and, only in a real browser, the Origin check rejected every genuine form post
-(`Referrer-Policy: no-referrer` makes Chrome send `Origin: null`) and the sign-in page overflowed
-horizontally at 320 px.
+- **OpenID Foundation conformance suite: not run.** It is a multi-GB Java build that also needs a
+  publicly trusted https issuer. What exists instead is evidence from an independent strict RP
+  library (`test_independent_rp.py`), which is not a certification. Steps: `docs/conformance/README.md`.
+- **Firefox does not launch on the machine these tests were developed on** (the downloaded build
+  exits at start-up on macOS 27); its tests skip with a reason, and CI installs and runs it.
+- **Screen readers** (VoiceOver, NVDA, JAWS) are not automated and not tested. Role/name and axe
+  checks cover a subset of WCAG; manual assistive-technology testing is still needed.
+- **A hosted deployment** was not made (`docs/deploy-online.md`); the chart and module are
+  validated, not applied to a cluster.
+- Social login was verified against **Dex**, one provider; other providers (Google, Microsoft) differ.
+- No penetration test; the security reviews were static.
+- Time-dependent behaviour is covered where it can be without long sleeps; one device-flow test
+  sleeps ~10 s on purpose.

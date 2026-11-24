@@ -74,3 +74,13 @@ status `pending`; approve it in the panel before it works. The response carries 
 | Risk blocking | `IDP_RISK_BLOCK_SCORE` (default 60, 0 off) | new device = 35, each recent miss = 10 (max 4) |
 | Tenants | `tenant_id` on client create | users get a tenant from `add_user`/federation; self-registration is `default` |
 | Privacy | `/account/privacy` | erasure keeps an inert row and hashed identifiers in audit |
+
+## Egress allowlist
+Back-channel logout and webhooks go only to public addresses (SSRF protection). If your apps are
+on private addresses (a cluster or compose network), list those networks in
+`IDP_EGRESS_ALLOWED_NETWORKS` (comma separated CIDRs). Empty means public only. The dev overlay
+sets the private ranges; do not copy that into production unchanged.
+
+## Running a second stack
+`make up ENV_FILE=.dev/stack.env PROJECT=idp-e2e` starts a stack with its own env file, containers
+and volumes, so it never touches another stack's data. `make down` removes that project's volumes.
