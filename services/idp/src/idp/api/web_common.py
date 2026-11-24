@@ -10,7 +10,7 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from idp.api.deps import audit_service, authorize_service, session_repository
+from idp.api.deps import audit_service, authorize_service, session_repository, session_service
 from idp.domain.entities import ACR_PWD, SsoSession
 from idp.infra.db.repos_auth import UserRepository
 from idp.infra.metrics import LOGINS
@@ -122,7 +122,8 @@ async def start_session(
     previous = await current_session(request, db)
     now = datetime.now(UTC)
     if previous is not None:
-        await repo.revoke(previous.id, now)
+        # replacing a session ends it for real: its tokens and refresh families die with it
+        await session_service(request, db).end(previous.id, "replaced", ("user", str(user_id)))
     secret = secrets.token_urlsafe(SESSION_SECRET_BYTES)
     created = await repo.create(
         user_id,
