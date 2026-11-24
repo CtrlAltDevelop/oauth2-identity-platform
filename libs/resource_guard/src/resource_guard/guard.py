@@ -33,6 +33,13 @@ def _unauthorized(error: str | None = None, dpop: bool = False) -> HTTPException
     )
 
 
+def _step_up(acr: str) -> HTTPException:
+    challenge = f'Bearer error="insufficient_user_authentication", acr_values="{acr}"'
+    return HTTPException(
+        status_code=401, detail="Unauthorized", headers={"WWW-Authenticate": challenge}
+    )
+
+
 def _forbidden(missing: tuple[str, ...]) -> HTTPException:
     challenge = f'Bearer error="insufficient_scope", scope="{" ".join(missing)}"'
     return HTTPException(
@@ -117,11 +124,19 @@ class ResourceGuard:
         if revoked:
             raise _unauthorized("invalid_token")
 
-    def require_scopes(self, *required: str) -> Callable[[Request], Awaitable[Principal]]:
+    def require_scopes(
+        self, *required: str, acr: str | None = None
+    ) -> Callable[[Request], Awaitable[Principal]]:
+        """With `acr`, the token must come from a sign-in at that level (step-up, spec §11.5);
+        otherwise 401 `insufficient_user_authentication` tells the client to repeat the flow
+        with `acr_values`."""
+
         async def dependency(request: Request) -> Principal:
             principal = await self.principal(request)
             if not set(required) <= principal.scopes:
                 raise _forbidden(required)
+            if acr is not None and principal.acr != acr:
+                raise _step_up(acr)
             return principal
 
         return dependency

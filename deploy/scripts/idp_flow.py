@@ -65,7 +65,10 @@ async def authorization_code(  # noqa: PLR0913 - the flow's parameters, explicit
     if match is None:
         raise RuntimeError(f"login did not reach the client redirect: {response.status_code}")
     redirect = match.group(1).replace("&amp;", "&")
-    return parse_qs(urlsplit(redirect).query)["code"][0], verifier
+    returned = parse_qs(urlsplit(redirect).query)
+    if "code" not in returned:
+        raise RuntimeError(f"authorization failed: {returned.get('error', ['unknown'])[0]}")
+    return returned["code"][0], verifier
 
 
 async def exchange_code(

@@ -72,6 +72,7 @@ class Resource:
     identifier: str
     access_token_ttl: int | None
     scopes: frozenset[str]
+    sensitive_scopes: frozenset[str] = frozenset()  # need an MFA sign-in (spec §11.5)
 
 
 @dataclass(frozen=True)

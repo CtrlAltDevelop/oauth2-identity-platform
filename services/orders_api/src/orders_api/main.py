@@ -101,6 +101,16 @@ def create_app(settings: Settings | None = None, jwks_fetch: Fetcher | None = No
             raise HTTPException(status_code=404, detail="Not found")
         return order
 
+    DeletePrincipal = Annotated[  # noqa: N806
+        Principal, Depends(guard.require_scopes("orders:write", acr="urn:idp:acr:mfa"))
+    ]
+
+    @app.delete("/orders/{order_id}", status_code=204)
+    async def delete_order(order_id: UUID, principal: DeletePrincipal) -> None:
+        """Destructive: needs a token from a two-step sign-in (step-up, spec §11.5)."""
+        if store.get(owner(principal), {}).pop(order_id, None) is None:
+            raise HTTPException(status_code=404, detail="Not found")
+
     @app.post("/orders", status_code=201)
     async def create_order(body: OrderIn, principal: WritePrincipal, request: Request) -> Order:
         order = Order(id=uuid4(), **body.model_dump())

@@ -81,6 +81,7 @@ class ResourceRepository:
             identifier=row.identifier,
             access_token_ttl=row.access_token_ttl,
             scopes=frozenset(s.name for s in row.scopes),
+            sensitive_scopes=frozenset(s.name for s in row.scopes if s.is_sensitive),
         )
 
 

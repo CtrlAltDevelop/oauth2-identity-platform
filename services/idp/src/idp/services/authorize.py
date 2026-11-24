@@ -14,7 +14,13 @@ from joserfc import jwt
 from joserfc.errors import JoseError
 from joserfc.jwk import KeySet, KeySetSerialization
 
-from idp.domain.entities import GRANT_AUTHORIZATION_CODE, Client, IssuedCode, SsoSession
+from idp.domain.entities import (
+    ACR_MFA,
+    GRANT_AUTHORIZATION_CODE,
+    Client,
+    IssuedCode,
+    SsoSession,
+)
 from idp.domain.errors import InvalidRequest
 from idp.infra.db.repos_admin import ClientSessionRepository
 from idp.infra.db.repos_auth import (
@@ -173,7 +179,11 @@ class AuthorizeService:
             raise fail("invalid_target", "A known resource parameter is required (RFC 8707)")
         if not api_scopes <= resource.scopes:
             raise fail("invalid_scope", "Scopes must all belong to the requested resource")
+        wants_mfa = ACR_MFA in p.get("acr_values", "").split() or bool(
+            set(scopes) & resource.sensitive_scopes
+        )  # an explicit ask, or a sensitive scope: step-up (spec §10.8, §11.5)
         return {
+            "require_acr": ACR_MFA if wants_mfa else None,
             "redirect_uri": redirect_uri,
             "state": state,
             "scopes": scopes,
@@ -255,6 +265,14 @@ class AuthorizeService:
             self._reject_if_silent(p, "login_required")
             return Step("login"), client
         assert session is not None  # noqa: S101 - _needs_login returned False  # nosec
+        if p.get("require_acr") and session.acr != p["require_acr"]:
+            # they signed in again and still lack the level: no second factor to give
+            raise AuthorizationRedirectError(
+                "unmet_authentication_requirements",
+                "Two-step verification is required for this request",
+                p["redirect_uri"],
+                p["state"],
+            )
         scopes = frozenset(p["scopes"])
         if await self._needs_consent(client, p, session, scopes):
             self._reject_if_silent(p, "consent_required")
@@ -394,6 +412,8 @@ def _needs_login(p: dict[str, Any], session: SsoSession | None, now: datetime) -
         return True
     if p.get("prompt") == "login" and not p.get("login_done"):
         return True
+    if p.get("require_acr") and session.acr != p["require_acr"] and not p.get("login_done"):
+        return True  # sign in again, this time through the second factor
     max_age = p.get("max_age")
     return (
         max_age is not None
