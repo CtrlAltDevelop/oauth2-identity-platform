@@ -13,3 +13,6 @@ htmlcov/
 .dev/
 lite.db
 *.db
+
+# Terraform working files (the lock file IS committed)
+deploy/terraform/.terraform/

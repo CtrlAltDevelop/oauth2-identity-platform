@@ -44,3 +44,18 @@ def authorize_url(server: str, scope: str = "orders:read") -> str:
                        "scope": scope, "resource": "orders-api", "state": "abcdefgh12",
                        "code_challenge": challenge, "code_challenge_method": "S256"})  # fmt: skip
     return f"{server}/authorize?{query}"
+
+
+def seed_in_subprocess(database_url: str) -> None:
+    """Seed from a fresh interpreter: the Playwright session keeps an event loop running in this one."""
+    import subprocess  # noqa: PLC0415
+    import sys  # noqa: PLC0415
+    from pathlib import Path  # noqa: PLC0415
+
+    here = str(Path(__file__).parent)
+    code = f"import asyncio; from browser_support import seed; asyncio.run(seed({database_url!r}))"
+    subprocess.run(
+        [sys.executable, "-c", code],
+        check=True,
+        env={**__import__("os").environ, "PYTHONPATH": here},
+    )  # noqa: S603
