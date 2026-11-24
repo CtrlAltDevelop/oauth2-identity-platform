@@ -4,6 +4,7 @@ from idp.bootstrap import add_client, add_resource
 from idp.domain.entities import AUTH_PRIVATE_KEY_JWT
 from joserfc.jwk import ECKey
 from support import SECRET, Seeded
+from world import World, seed_world
 
 
 @pytest.fixture
@@ -25,3 +26,9 @@ async def seeded(idp_app: FastAPI) -> Seeded:
             jwks={"keys": [assertion_key.as_dict(private=False)]},
         )
     return Seeded(secret=SECRET, assertion_key=assertion_key)
+
+
+@pytest.fixture
+async def world(idp_app: FastAPI) -> World:
+    await seed_world(idp_app)
+    return World(idp_app)

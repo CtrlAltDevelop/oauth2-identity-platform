@@ -131,10 +131,8 @@ async def test_resource_is_mandatory_and_must_exist(idp: httpx.AsyncClient, seed
     assert unknown.json()["error"] == "invalid_target"
 
 
-@pytest.mark.parametrize(
-    "grant", ["password", "implicit", "authorization_code", "refresh_token", "bogus"]
-)
-async def test_other_grants_are_not_supported_yet(
+@pytest.mark.parametrize("grant", ["password", "implicit", "bogus"])
+async def test_dropped_and_unknown_grants_are_unsupported(
     idp: httpx.AsyncClient, seeded: Seeded, grant: str
 ) -> None:
     response = await idp.post(
