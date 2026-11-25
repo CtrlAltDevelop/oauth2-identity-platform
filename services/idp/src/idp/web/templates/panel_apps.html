@@ -1,9 +1,19 @@
 {% extends "panel_base.html" %}
+{% from "_panel_macros.html" import header, badge, avatar %}
 {% block title %}Apps{% endblock %}
 {% block content %}
-<h1>Apps</h1>
-<p>Filter: <a href="/panel/apps">all</a> · {% for s in ['pending','active','suspended'] %}<a href="/panel/apps?status={{ s }}">{{ s }}</a> {% endfor %}</p>
-<table><thead><tr><th scope="col">Name</th><th scope="col">client_id</th><th scope="col">Type</th><th scope="col">Status</th></tr></thead>
-<tbody>{% for c in clients %}<tr><td><a href="/panel/apps/{{ c.client_id }}">{{ c.name }}</a></td><td><code>{{ c.client_id }}</code></td><td>{{ c.client_type }}{% if c.first_party %} · first-party{% endif %}</td><td>{{ c.status }}</td></tr>
-{% else %}<tr><td colspan="4" class="muted">No apps.</td></tr>{% endfor %}</tbody></table>
+{{ header("Apps", "OAuth clients that can use this identity provider.") }}
+<div class="tabs" role="group" aria-label="Filter by status">
+  <a href="/panel/apps"{% if not status %} aria-current="true"{% endif %}>All</a>
+  {% for s in ['pending','active','suspended'] %}<a href="/panel/apps?status={{ s }}"{% if status == s %} aria-current="true"{% endif %}>{{ s|capitalize }}</a>{% endfor %}
+</div>
+<div class="card flush">
+<div class="table-wrap" role="region" aria-label="Apps" tabindex="0">
+<table><thead><tr><th scope="col">App</th><th scope="col">Type</th><th scope="col">Status</th></tr></thead>
+<tbody>{% for c in clients %}<tr>
+<td><div class="cell">{{ avatar(c.name) }}<div><a class="strong" href="/panel/apps/{{ c.client_id }}">{{ c.name }}</a><br><code>{{ c.client_id }}</code></div></div></td>
+<td>{{ c.client_type }}{% if c.first_party %} <span class="badge">first-party</span>{% endif %}</td>
+<td>{{ badge(c.status) }}</td></tr>
+{% else %}<tr><td colspan="3" class="empty">No apps{% if status %} with status “{{ status }}”{% endif %}.</td></tr>{% endfor %}</tbody></table>
+</div></div>
 {% endblock %}

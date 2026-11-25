@@ -1,11 +1,34 @@
 {% extends "panel_base.html" %}
+{% from "_panel_macros.html" import header, badge %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<h1>Dashboard</h1>
-<dl class="stats">
-  <div><dt>Live sessions</dt><dd>{{ stats.live_sessions }}</dd></div>
-  <div><dt>Users</dt><dd>{{ stats.users }}</dd></div>
-  <div><dt>Audit entries</dt><dd>{{ stats.audit_rows }}</dd></div>
-  {% for status, count in stats.clients_by_status.items() %}<div><dt>Apps {{ status }}</dt><dd>{{ count }}</dd></div>{% endfor %}
-</dl>
+{{ header("Dashboard", "A live view of your identity provider.") }}
+{% set apps_total = stats.clients_by_status.values()|sum %}
+<ul class="stats">
+  <li class="stat"><span class="label">Live sessions</span><strong>{{ stats.live_sessions }}</strong><a href="/panel/sessions">View sessions</a></li>
+  <li class="stat"><span class="label">Users</span><strong>{{ stats.users }}</strong><a href="/panel/users">Manage users</a></li>
+  <li class="stat"><span class="label">Apps</span><strong>{{ apps_total }}</strong><a href="/panel/apps">Manage apps</a></li>
+  <li class="stat"><span class="label">Audit entries</span><strong>{{ stats.audit_rows }}</strong><a href="/panel/audit">Open the log</a></li>
+</ul>
+<div class="cols">
+  <section class="card" aria-labelledby="by-status">
+    <h2 id="by-status">Apps by status</h2>
+    {% for status, count in stats.clients_by_status.items()|sort %}
+    <div class="bar-row">
+      <span>{{ badge(status) }}</span>
+      <progress max="{{ apps_total or 1 }}" value="{{ count }}" aria-label="{{ count }} of {{ apps_total }} apps are {{ status }}"></progress>
+      <b>{{ count }}</b>
+    </div>
+    {% else %}<p class="muted">No apps yet.</p>{% endfor %}
+  </section>
+  <section class="card" aria-labelledby="quick">
+    <h2 id="quick">Quick actions</h2>
+    <ul class="links">
+      <li><a href="/panel/apps?status=pending">Review pending apps</a></li>
+      <li><a href="/panel/approvals">Open the approval queue</a></li>
+      <li><a href="/panel/audit?verify=1">Verify the audit chain</a></li>
+      <li><a href="/panel/keys">Check signing keys</a></li>
+    </ul>
+  </section>
+</div>
 {% endblock %}

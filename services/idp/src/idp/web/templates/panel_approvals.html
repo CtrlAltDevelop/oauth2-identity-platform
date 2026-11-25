@@ -1,12 +1,18 @@
 {% extends "panel_base.html" %}
+{% from "_panel_macros.html" import header, badge %}
 {% block title %}Approvals{% endblock %}
 {% block content %}
-<h1>Approvals</h1>
-<table><thead><tr><th scope="col">Action</th><th scope="col">Requested by</th><th scope="col">Status</th><th scope="col">Expires (UTC)</th><th scope="col"></th></tr></thead>
-<tbody>{% for a in rows %}<tr><td>{{ a.action }}<br><span class="muted">{{ a.payload }}</span></td><td><code>{{ a.requested_by }}</code></td><td>{{ a.status }}</td><td>{{ a.expires_at.strftime('%Y-%m-%d %H:%M') }}</td>
-<td>{% if a.status == 'pending' and a.requested_by != me %}
-<form method="post" action="/panel/approvals/{{ a.id }}/approve" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Approve</button></form>
-<form method="post" action="/panel/approvals/{{ a.id }}/reject" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="secondary" type="submit">Reject</button></form>
+{{ header("Approvals", "Sensitive actions wait here until a second admin approves them.") }}
+<div class="card flush">
+<div class="table-wrap" role="region" aria-label="Approvals" tabindex="0">
+<table><thead><tr><th scope="col">Action</th><th scope="col">Requested by</th><th scope="col">Status</th><th scope="col">Expires (UTC)</th><th scope="col"><span class="sr">Decision</span></th></tr></thead>
+<tbody>{% for a in rows %}<tr><td><span class="strong">{{ a.action }}</span><br><code class="wrap">{{ a.payload }}</code></td><td><code>{{ a.requested_by }}</code></td><td>{{ badge(a.status) }}</td><td>{{ a.expires_at.strftime('%Y-%m-%d %H:%M') }}</td>
+<td class="right">{% if a.status == 'pending' and a.requested_by != me %}
+<div class="row-actions end">
+<form method="post" action="/panel/approvals/{{ a.id }}/approve"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="sm" type="submit">Approve</button></form>
+<form method="post" action="/panel/approvals/{{ a.id }}/reject"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="secondary sm" type="submit">Reject</button></form>
+</div>
 {% elif a.status == 'pending' %}<span class="muted">your request</span>{% endif %}</td></tr>
-{% else %}<tr><td colspan="5" class="muted">Nothing waiting.</td></tr>{% endfor %}</tbody></table>
+{% else %}<tr><td colspan="5" class="empty">Nothing waiting.</td></tr>{% endfor %}</tbody></table>
+</div></div>
 {% endblock %}

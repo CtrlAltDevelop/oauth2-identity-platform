@@ -1,16 +1,10 @@
 {% extends "panel_base.html" %}
+{% from "_panel_macros.html" import header, badge, avatar %}
 {% block title %}{{ client.name }}{% endblock %}
 {% block content %}
-<h1>{{ client.name }}</h1>
-{% if notice %}<p role="status">Done: {{ notice }}.</p>{% endif %}
-<dl>
-  <dt>client_id</dt><dd><code>{{ client.client_id }}</code></dd>
-  <dt>Status</dt><dd>{{ client.status }}</dd>
-  <dt>Type / auth</dt><dd>{{ client.client_type }} · {{ client.token_endpoint_auth_method }}</dd>
-  <dt>Grants</dt><dd>{{ client.grant_types|join(', ') }}</dd>
-  <dt>Redirect URIs</dt><dd>{% for r in client.redirect_uris %}<code>{{ r.uri }}</code><br>{% else %}none{% endfor %}</dd>
-  <dt>Scopes</dt><dd>{{ client.scopes|map(attribute='scope.name')|join(', ') }}</dd>
-</dl>
+<p class="back"><a href="/panel/apps">← All apps</a></p>
+{% call header(client.name, client.client_id) %}
+<div class="actions">
 {% for action, label, allowed in [('approve','Approve','pending'),('suspend','Suspend','active'),('resume','Resume','suspended')] %}
 {% if client.status == allowed %}
 <form method="post" action="/panel/apps/{{ client.client_id }}/{{ action }}">
@@ -20,10 +14,32 @@
 {% endif %}{% endfor %}
 {% if client.status == 'deleting' %}
 <form method="post" action="/panel/apps/{{ client.client_id }}/restore"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Restore</button></form>
-{% elif client.status != 'deleted' %}
-<p><a class="button secondary" href="/panel/apps/{{ client.client_id }}/delete">Delete…</a></p>
 {% endif %}
 {% if client.token_endpoint_auth_method == 'client_secret_basic' and client.status in ['active','suspended'] %}
 <form method="post" action="/panel/apps/{{ client.client_id }}/rotate-secret"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="secondary" type="submit">Rotate secret</button></form>
 {% endif %}
+{% if client.status not in ['deleting', 'deleted'] %}
+<a class="button danger-ghost" href="/panel/apps/{{ client.client_id }}/delete">Delete…</a>
+{% endif %}
+</div>
+{% endcall %}
+{% if notice %}<p class="banner ok" role="status"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Done: {{ notice }}.</p>{% endif %}
+<div class="cols">
+  <section class="card" aria-labelledby="details">
+    <h2 id="details">Details</h2>
+    <dl class="kv">
+      <dt>Status</dt><dd>{{ badge(client.status) }}</dd>
+      <dt>Type</dt><dd>{{ client.client_type }}{% if client.first_party %} <span class="badge">first-party</span>{% endif %}</dd>
+      <dt>Authentication</dt><dd><code>{{ client.token_endpoint_auth_method }}</code></dd>
+      <dt>Grants</dt><dd>{% for g in client.grant_types %}<span class="chip">{{ g }}</span> {% endfor %}</dd>
+    </dl>
+  </section>
+  <section class="card" aria-labelledby="access">
+    <h2 id="access">Access</h2>
+    <dl class="kv">
+      <dt>Scopes</dt><dd>{% for s in client.scopes %}<span class="chip">{{ s.scope.name }}</span> {% else %}none{% endfor %}</dd>
+      <dt>Redirect URIs</dt><dd>{% for r in client.redirect_uris %}<code>{{ r.uri }}</code><br>{% else %}none{% endfor %}</dd>
+    </dl>
+  </section>
+</div>
 {% endblock %}

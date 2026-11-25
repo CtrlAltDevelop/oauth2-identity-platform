@@ -1,10 +1,15 @@
 {% extends "panel_base.html" %}
-{% block title %}Keys{% endblock %}
+{% from "_panel_macros.html" import header, badge %}
+{% block title %}Signing keys{% endblock %}
 {% block content %}
-<h1>Signing keys</h1>
-<table><thead><tr><th scope="col">kid</th><th scope="col">alg</th><th scope="col">Status</th><th scope="col">From</th><th scope="col">Until</th><th scope="col"></th></tr></thead>
-<tbody>{% for k in keys %}<tr><td><code>{{ k.kid }}</code></td><td>{{ k.alg }}</td><td>{{ k.status }}</td><td>{{ k.not_before.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ k.not_after.strftime('%Y-%m-%d %H:%M') if k.not_after else '' }}</td>
-<td>{% if k.status != 'revoked' %}<form method="post" action="/panel/keys/{{ k.kid }}/revoke"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="secondary" type="submit">Emergency revoke</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table>
+{% call header("Signing keys", "Keys that sign tokens. Rotating and revoking need a second admin to approve.") %}
 <form method="post" action="/panel/keys/rotate"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Rotate signing key</button></form>
-<p class="muted">Rotating and revoking need a second admin to approve.</p>
+{% endcall %}
+<div class="card flush">
+<div class="table-wrap" role="region" aria-label="Signing keys" tabindex="0">
+<table><thead><tr><th scope="col">kid</th><th scope="col">Algorithm</th><th scope="col">Status</th><th scope="col">From</th><th scope="col">Until</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+<tbody>{% for k in keys %}<tr><td><code>{{ k.kid }}</code></td><td>{{ k.alg }}</td><td>{{ badge(k.status) }}</td><td>{{ k.not_before.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ k.not_after.strftime('%Y-%m-%d %H:%M') if k.not_after else '—' }}</td>
+<td class="right">{% if k.status != 'revoked' %}<form method="post" action="/panel/keys/{{ k.kid }}/revoke"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="danger-ghost sm" type="submit">Emergency revoke</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="empty">No keys.</td></tr>{% endfor %}</tbody></table>
+</div></div>
 {% endblock %}

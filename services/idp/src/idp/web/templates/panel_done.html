@@ -1,7 +1,10 @@
 {% extends "panel_base.html" %}
+{% from "_panel_macros.html" import header %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-<h1>{{ title }}</h1>
-<p role="status">{{ text }}</p>
-<p><a href="/panel">Back to the dashboard</a></p>
+{{ header(title) }}
+<section class="card narrow">
+  <div class="banner ok"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><p role="status">{{ text }}</p></div>
+  <p><a class="button secondary" href="/panel">Back to the dashboard</a></p>
+</section>
 {% endblock %}
