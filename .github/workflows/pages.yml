@@ -3,7 +3,8 @@ name: pages
 # it runs when something is merged to main, or by hand from the Actions tab.
 # Repository setting: Settings > Pages > Source = "GitHub Actions".
 on:
-  push:
+  pull_request_target:
+    types: [closed]
     branches: [main]
     paths: ["site/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
@@ -19,12 +20,15 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: {path: site}
