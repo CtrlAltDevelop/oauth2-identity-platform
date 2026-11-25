@@ -12,6 +12,7 @@ All phases and the optional extensions are built and verified against real syste
 - `make install` — `uv sync` + pre-commit hooks
 - `make check` — lint, mypy strict, pytest (cov ≥ 80%, SQLite lite mode), bandit, pip-audit
 - `make test-pg` / `make test-pg-all` — Postgres-only tests / the whole suite on real Postgres + Redis (testcontainers, needs Docker); `make test-browser` — real browsers, axe, SDK, independent RP, fuzz, load; `make test-stack` — real compose stack (make up && make seed first); `make test-all` runs all
+- `make site` — serve the static landing page in `site/` (vendored three.js, no build step) on :8090; screenshots in `site/img/screens/`
 - `make admin-code` — prints the demo admin's email, password and current 6-digit code (lite only; `deploy/scripts/seed_demo.py` seeds the admin, users, apps, sessions, approvals and audit entries and writes `.dev/admin-login.txt`)
 - `make lite` — no Docker: SQLite, idp :8000, orders-api :8001, notify-api :8002, demo-web :3000, demo-partner :3001 (`.dev/` holds the generated master key)
 - `make up` / `make down` — dev Docker stack (`docker-compose.yml` + `docker-compose.dev.yml`; creates `.env` with a generated `IDP_MASTER_KEY`); `make up-prod` runs the production-like stack; `make seed` loads demo clients into the dev stack; `make create-admin EMAIL=...` bootstraps the first admin; `make demo-attack N=1|2|5` runs attack/defense demos; `make openapi` regenerates `docs/api/openapi.json`

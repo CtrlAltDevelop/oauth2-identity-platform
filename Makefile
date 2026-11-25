@@ -1,4 +1,4 @@
-.PHONY: help install up up-prod down logs lint type test test-pg test-pg-all test-browser test-stack test-all lite admin-code seed security check create-admin demo-attack openapi
+.PHONY: help install up up-prod down logs lint type test test-pg test-pg-all test-browser test-stack test-all lite site admin-code seed security check create-admin demo-attack openapi
 
 help:
 	@grep -E '^[a-z]+:' Makefile | cut -d: -f1
@@ -33,6 +33,9 @@ up: $(ENV_FILE)  ## development stack (published DB ports, reload)
 
 up-prod: $(ENV_FILE)  ## production-like stack (no overlay)
 	docker compose -p $(PROJECT) --env-file $(ENV_FILE) up -d --build --wait
+
+site:  ## serve the landing page (site/) on :8090
+	python3 -m http.server 8090 -d site
 
 lite:  ## no Docker: SQLite, idp :8000 + orders-api :8001
 	deploy/scripts/lite.sh
