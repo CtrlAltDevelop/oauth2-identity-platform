@@ -13,6 +13,7 @@
   <button type="submit">Verify</button>
 </form>
 {% if passkey %}
+<p class="divider">or</p>
 <p><button type="button" class="secondary" data-passkey-login data-csrf="{{ csrf_token }}">Use a passkey instead</button></p>
 <p class="error" id="passkey-error" role="alert" hidden></p>
 {% endif %}

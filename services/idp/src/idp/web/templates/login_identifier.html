@@ -2,13 +2,14 @@
 {% block content %}
 {% include "_client_card.html" %}
 <h1>Sign in to {{ client.name }}</h1>
+<p class="muted">Use your account email to continue.</p>
 <form method="post" action="/login">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <label for="email">Email</label>
-  <input id="email" name="email" type="email" autocomplete="username" value="{{ email or '' }}" required autofocus>
+  <input id="email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" value="{{ email or '' }}" required autofocus>
   <button type="submit">Continue</button>
 </form>
-{% if upstream_name %}<p><a class="button secondary" href="/login/upstream">Continue with {{ upstream_name }}</a></p>{% endif %}
-<footer><a href="/register">Create an account</a></footer>
+{% if upstream_name %}<p class="divider">or</p><p><a class="button secondary" href="/login/upstream">Continue with {{ upstream_name }}</a></p>{% endif %}
+<p class="alt">New here? <a href="/register">Create an account</a></p>
 {% include "_client_footer.html" %}
 {% endblock %}
