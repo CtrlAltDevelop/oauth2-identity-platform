@@ -48,7 +48,7 @@ make lite             # no Docker: SQLite; idp :8000, orders :8001, notify :8002
 
 With Docker (Postgres, Redis, Mailpit, Prometheus, Grafana, Jaeger): `make up && make seed`.
 `make up-prod` runs the production-like stack. First admin: `make create-admin EMAIL=you@example.com`,
-then http://localhost:8000/panel.
+then http://localhost:8000/panel. With `make lite` a demo admin and sample data are already seeded: run `make admin-code` for the login and current two-step code, sign in at http://localhost:8000/account/login, then open `/panel`.
 
 ## Layout
 

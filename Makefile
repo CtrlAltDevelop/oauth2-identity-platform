@@ -1,4 +1,4 @@
-.PHONY: help install up up-prod down logs lint type test test-pg test-pg-all test-browser test-stack test-all lite seed security check create-admin demo-attack openapi
+.PHONY: help install up up-prod down logs lint type test test-pg test-pg-all test-browser test-stack test-all lite admin-code seed security check create-admin demo-attack openapi
 
 help:
 	@grep -E '^[a-z]+:' Makefile | cut -d: -f1
@@ -41,6 +41,9 @@ seed:  ## seed demo resources/clients into the dev stack
 	set -a; . ./$(ENV_FILE); set +a; \
 	SEED_INTERNAL_URLS=docker IDP_DATABASE_URL=postgresql+asyncpg://$$POSTGRES_USER:$$POSTGRES_PASSWORD@127.0.0.1:$${POSTGRES_PORT:-5432}/$$POSTGRES_DB \
 	uv run python deploy/scripts/seed.py
+
+admin-code:  ## current 6-digit code for the lite demo admin (.dev/admin-login.txt)
+	@uv run python -c "import pyotp, pathlib; v = dict(l.split('=', 1) for l in pathlib.Path('.dev/admin-login.txt').read_text().split()); print(v['email'], v['password']); print(pyotp.TOTP(v['totp_secret']).now())"
 
 create-admin:  ## usage: make create-admin EMAIL=you@example.com
 	uv run python -m idp.cli create-admin $(EMAIL)

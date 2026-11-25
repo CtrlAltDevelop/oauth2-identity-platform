@@ -17,6 +17,7 @@ export ORDERS_NOTIFY_URL="http://localhost:8002"
 export ORDERS_CLIENT_SECRET="$(cat .dev/orders-client.secret)"
 
 uv run python deploy/scripts/seed.py
+uv run python deploy/scripts/seed_demo.py
 uv run uvicorn notify_api.main:create_app --factory --port 8002 &
 NOTIFY_PID=$!
 uv run uvicorn orders_api.main:create_app --factory --port 8001 &
