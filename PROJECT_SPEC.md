@@ -261,7 +261,7 @@ HTTP layer (routers)        ← parse/validate/serialize only
 ```
 oauth2-identity-platform/
 ├── PROJECT_SPEC.md
-├── LICENSE                        # Apache-2.0 (§33.2)
+├── LICENSE                        # AGPL-3.0-only (§33.2, ADR-0015)
 ├── README.md
 ├── AGENTS.md                      # project instructions for coding agents
 ├── docker-compose.yml
@@ -1600,7 +1600,7 @@ Playwright e2e: login shows the right client name/logo for two different clients
 - Performance numbers come from a single-machine Compose load test, not production traffic.
 
 ### 33.2 License
-**Apache-2.0** (explicit patent grant, suitable for a security project). `LICENSE` at the repo root in Phase 0; SPDX identifier in `pyproject.toml`; third-party license report generated in CI (`pip-licenses`) and checked for incompatible licenses.
+**AGPL-3.0-only** (network copyleft: whoever runs a modified copy as a service must offer its source; see ADR-0015, which replaced the original Apache-2.0 choice). `LICENSE` at the repo root in Phase 0; SPDX identifier in `pyproject.toml`; third-party license report generated in CI (`pip-licenses`) and checked for incompatible licenses.
 
 ### 33.3 Decisions closed in v1.2
 | Question | Decision |
@@ -1609,7 +1609,7 @@ Playwright e2e: login shows the right client name/logo for two different clients
 | Admin panel tech | Jinja2 + htmx, no SPA build step |
 | Panel auth | Own first-party OIDC client with MFA, not a separate password system |
 | Where conformance runs | Local Docker suite; phases 4, 5, 9 (§18.6) |
-| License | Apache-2.0 |
+| License | AGPL-3.0-only (changed from Apache-2.0, ADR-0015) |
 | Login context source | Server-side validated auth request, never form fields (§32.1) |
 | "Login with client ID" meaning | OIDC third-party initiated login via `initiate_login_uri` (§32.2) |
 
@@ -1627,7 +1627,7 @@ Playwright e2e: login shows the right client name/logo for two different clients
 - [x] ADRs and Threat Model complete (0001–0014; threat model lists open items)
 - [x] `docker compose up` works from scratch (built and run with a fresh project; `make test-stack` passes)
 - [x] Honest "Limitations" section written (README, `docs/testing.md`, ADR 0014)
-- [x] `LICENSE` file added (Apache-2.0, §33.2) and referenced in the README and `pyproject.toml`
+- [x] `LICENSE` file added (AGPL-3.0-only, §33.2) and referenced in the README and `pyproject.toml`
 - [x] Admin Panel + API (§31) and client-aware login (§32) acceptance tests green (Playwright in real Chrome for §32, axe scans included)
 - [ ] Conformance Suite re-run on the release commit: official suite not run; independent-RP evidence in `docs/conformance/`
 

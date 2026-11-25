@@ -148,4 +148,4 @@ is listed in [docs/threat-model.md](docs/threat-model.md). A rough ASVS map is i
 - Performance: about 40 token requests/s per process with `client_secret_basic`, bounded by Argon2 ([docs/benchmark.md](docs/benchmark.md)).
 - Not done: a hosted demo (see [docs/deploy-online.md](docs/deploy-online.md)) and the official OpenID conformance run. The demo recording is [docs/media/demo.gif](docs/media/demo.gif) ([webm](docs/media/demo.webm), 52 s); the article draft is [docs/article.md](docs/article.md).
 
-License: Apache-2.0.
+License: [AGPL-3.0-only](LICENSE). See [CHANGELOG.md](CHANGELOG.md) for what changed.

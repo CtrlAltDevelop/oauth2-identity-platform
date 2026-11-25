@@ -4,7 +4,7 @@
   "description": "Minimal client for the IdP: PKCE, DPoP and token requests",
   "type": "module",
   "main": "idp-client.mjs",
-  "license": "Apache-2.0",
+  "license": "AGPL-3.0-only",
   "engines": {
     "node": ">=20"
   },

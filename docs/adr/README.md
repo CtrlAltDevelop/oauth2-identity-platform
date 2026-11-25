@@ -18,5 +18,6 @@ Template: Context → Decision → Alternatives → Consequences → Status.
 | [0012](0012-monorepo-layout-and-resource-guard.md) | Monorepo layout and the `resource_guard` library | Accepted |
 | [0013](0013-lite-mode-sqlite.md) | Lite mode: SQLite and in-memory replay store | Accepted |
 | [0014](0014-optional-platform-extensions.md) | Optional platform extensions and how far each is verified | Accepted |
+| [0015](0015-license-agpl-3.0.md) | License: AGPL-3.0-only | Accepted |
 
 All ADRs listed in `PROJECT_SPEC.md` §23.2 are written.

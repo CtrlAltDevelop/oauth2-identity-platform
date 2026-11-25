@@ -3,7 +3,7 @@ name = "notify-api"
 version = "0.0.0"
 description = "Sample Resource Server that only accepts delegated (token-exchange) tokens"
 requires-python = ">=3.12"
-license = "Apache-2.0"
+license = "AGPL-3.0-only"
 dependencies = ["fastapi>=0.115", "uvicorn[standard]>=0.32", "pydantic-settings>=2.6", "resource-guard"]
 
 [build-system]
