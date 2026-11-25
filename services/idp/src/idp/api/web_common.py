@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from idp.api.deps import audit_service, authorize_service, session_repository, session_service
 from idp.domain.entities import ACR_PWD, SsoSession, User
 from idp.infra.db.repos_auth import UserRepository
+from idp.infra.db.repos_mfa import PasskeyRepository
 from idp.infra.metrics import LOGINS
 from idp.services.anomaly import alert_if_new_device
 from idp.services.authorize import (
@@ -40,6 +41,10 @@ MFA_TTL = 300
 MFA_MAX_ATTEMPTS = 5
 ACCOUNT_HOME = "/account/security"
 NEXT_COOKIE = "next"
+OFFER_COOKIE = "offer"  # "flow" or "account": where to go once the passkey offer is answered
+SKIP_COOKIE = "passkey_skip"
+OFFER_TTL = 600
+SKIP_TTL = 30 * 24 * 3600  # a skipped offer is not repeated for 30 days
 ALLOWED_NEXT = frozenset({"/device"})  # where /account/login may send people back to
 
 
@@ -210,11 +215,17 @@ async def finish_login(
     await _note_sign_in(request, db, user_id, amr)
     session, secret = await start_session(request, db, user_id, amr, acr)
     handle, service, view = await pending(request, db)
+    offer = await passkey_offer_due(request, db, user_id, amr, as_json)
     response: Response
     if account or view is None or service is None or handle is None:
         wanted = get_cookie(request, NEXT_COOKIE)
         target = wanted if wanted in ALLOWED_NEXT else ACCOUNT_HOME
         response = JSONResponse({"next": target}) if as_json else see_other(target)
+        if offer:
+            response = _offer_redirect(request, "account")
+    elif offer:
+        await service.mark_done(handle, "login_done")
+        response = _offer_redirect(request, "flow")
     elif as_json:
         await service.mark_done(handle, "login_done")
         response = JSONResponse({"next": "/login/continue"})
@@ -222,9 +233,27 @@ async def finish_login(
         await service.mark_done(handle, "login_done")
         response = await respond(request, service, handle, session, form=True)
     set_cookie(response, request.app.state.settings, SID_COOKIE, secret)
-    clear_cookie(response, request.app.state.settings, NEXT_COOKIE)
+    if not offer:  # with an offer pending, its continuation still needs NEXT
+        clear_cookie(response, request.app.state.settings, NEXT_COOKIE)
     await clear_mfa(request, response)
     return response
+
+
+def _offer_redirect(request: Request, where: str) -> Response:
+    response = see_other("/passkey-offer")
+    set_cookie(response, request.app.state.settings, OFFER_COOKIE, where, max_age=OFFER_TTL)
+    return response
+
+
+async def passkey_offer_due(
+    request: Request, db: AsyncSession, user_id: UUID, amr: tuple[str, ...], as_json: bool
+) -> bool:
+    """Only after a password sign-in, only when enabled, once per skip, never for passkey owners."""
+    if as_json or not request.app.state.settings.passkey_prompt or "pwd" not in amr:
+        return False
+    if get_cookie(request, SKIP_COOKIE):
+        return False
+    return not await PasskeyRepository(db).list_for_user(user_id)
 
 
 async def _note_sign_in(

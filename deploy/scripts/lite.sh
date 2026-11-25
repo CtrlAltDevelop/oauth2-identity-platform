@@ -9,6 +9,7 @@ mkdir -p .dev
 export IDP_MASTER_KEY="$(cat .dev/master.key)"
 export IDP_DATABASE_URL="sqlite+aiosqlite:///./lite.db"
 export IDP_ISSUER="http://localhost:8000"
+export IDP_PASSKEY_PROMPT=true  # offer a skippable passkey set-up after a password sign-in
 export ORDERS_ISSUER="$IDP_ISSUER" ORDERS_JWKS_URL="http://localhost:8000/jwks.json"
 export NOTIFY_ISSUER="$IDP_ISSUER" NOTIFY_JWKS_URL="http://localhost:8000/jwks.json"
 export ORDERS_CLIENT_ID="orders-api-svc" ORDERS_TOKEN_URL="http://localhost:8000/token"

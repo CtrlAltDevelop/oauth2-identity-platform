@@ -44,7 +44,7 @@
       },
     });
     if (!res.ok) throw new Error("rejected");
-    window.location.assign("/account/security");
+    window.location.assign(button.dataset.next || "/account/security");
   }
 
   const wire = (selector, handler, failure) => document.querySelectorAll(selector).forEach((button) => {

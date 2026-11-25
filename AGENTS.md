@@ -15,6 +15,7 @@ All phases and the optional extensions are built and verified against real syste
 - `make admin-code` — prints the demo admin's email, password and current 6-digit code (lite only; `deploy/scripts/seed_demo.py` seeds the admin, users, apps, sessions, approvals and audit entries and writes `.dev/admin-login.txt`)
 - `make lite` — no Docker: SQLite, idp :8000, orders-api :8001, notify-api :8002, demo-web :3000, demo-partner :3001 (`.dev/` holds the generated master key)
 - `make up` / `make down` — dev Docker stack (`docker-compose.yml` + `docker-compose.dev.yml`; creates `.env` with a generated `IDP_MASTER_KEY`); `make up-prod` runs the production-like stack; `make seed` loads demo clients into the dev stack; `make create-admin EMAIL=...` bootstraps the first admin; `make demo-attack N=1|2|5` runs attack/defense demos; `make openapi` regenerates `docs/api/openapi.json`
+- `IDP_PASSKEY_PROMPT=true` (on in `make lite`, off by default) offers a skippable passkey set-up after a password sign-in; a skip is remembered for 30 days and passkeys can always be added at `/account/security`
 - Run apps with `uvicorn idp.main:create_app --factory` (no import-time app; settings need `IDP_MASTER_KEY`)
 
 ## Rules
