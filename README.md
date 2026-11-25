@@ -15,7 +15,7 @@ It comes with two sample resource servers, a shared verification library and dem
 | ![sign-in, dark](site/img/screens/login-password-dark.png) | ![consent, dark](site/img/screens/consent-dark.png) | ![register, dark](site/img/screens/register-dark.png) |
 | ![sign-in, light](site/img/screens/login-password-light.png) | ![consent, light](site/img/screens/consent-light.png) | ![register, light](site/img/screens/register-light.png) |
 
-A static landing page with a three.js hero lives in [`site/`](site/) (`make site`, then open http://localhost:8090).
+A static landing page with a three.js hero lives in [`site/`](site/) (`make site`, then open http://localhost:8090). The `pages` workflow publishes it to GitHub Pages (https://ctrlaltdevelop.github.io/oauth2-identity-platform/) when `main` changes `site/`.
 
 ## What it implements
 
