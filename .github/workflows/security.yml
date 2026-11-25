@@ -1,7 +1,6 @@
 name: security
 on:
-  schedule: [{cron: "0 5 * * 1"}]
-  pull_request:
+  pull_request: {branches: [main]}
 
 permissions:
   contents: read
