@@ -68,6 +68,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}  # the secret-scan test reads the whole history
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --python 3.12
       - run: uv run playwright install --with-deps chromium
