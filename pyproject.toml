@@ -1,6 +1,6 @@
 [project]
 name = "oauth2-identity-platform"
-version = "0.0.0"
+version = "0.1.0"
 description = "OAuth2 / OIDC identity platform (workspace root)"
 requires-python = ">=3.12"
 license = "AGPL-3.0-only"

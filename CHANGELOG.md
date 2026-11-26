@@ -1,10 +1,13 @@
 # Changelog
 
 All notable changes are recorded here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project has not had a tagged release
-yet, so everything is under Unreleased.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-11-26
+
+First release.
 
 ### Added
 - **Authorization server** (FastAPI, SQLAlchemy 2, PostgreSQL, Redis; SQLite "lite" mode without
@@ -52,3 +55,6 @@ yet, so everything is under Unreleased.
 - A session's tokens end when a new sign-in replaces it.
 - Paging values are bounded; genuine browser form posts are accepted; the sign-in page fits a
   320 px screen.
+
+[Unreleased]: https://github.com/CtrlAltDevelop/oauth2-identity-platform/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/CtrlAltDevelop/oauth2-identity-platform/releases/tag/v0.1.0
