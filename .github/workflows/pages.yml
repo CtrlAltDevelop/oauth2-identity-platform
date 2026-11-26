@@ -1,8 +1,10 @@
 name: pages
 # Publishes the landing page (site/) to GitHub Pages. This is a deployment, not a check:
-# it runs when something is merged to main, or by hand from the Actions tab.
+# it runs when a site change is merged to main, when a v* release tag is pushed, or by hand.
 # Repository setting: Settings > Pages > Source = "GitHub Actions".
 on:
+  push:
+    tags: ["v*"]
   pull_request_target:
     types: [closed]
     branches: [main]
@@ -20,7 +22,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    if: github.event_name != 'pull_request_target' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     environment:
       name: github-pages
