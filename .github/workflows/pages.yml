@@ -1,5 +1,5 @@
 name: pages
-# Publishes the landing page (site/) to GitHub Pages. This is a deployment, not a check:
+# Publishes the landing page (landing/) to GitHub Pages. This is a deployment, not a check:
 # it runs when a site change is merged to main, when a v* release tag is pushed, or by hand.
 # Repository setting: Settings > Pages > Source = "GitHub Actions".
 on:
@@ -8,7 +8,7 @@ on:
   pull_request_target:
     types: [closed]
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["landing/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -33,6 +33,6 @@ jobs:
           ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
-        with: {path: site}
+        with: {path: landing}
       - id: deployment
         uses: actions/deploy-pages@v4

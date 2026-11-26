@@ -40,8 +40,8 @@ First release.
 - **Demo data for `make lite`:** an admin with two-step verification, users, apps, sessions,
   approvals and audit entries (`deploy/scripts/seed_demo.py`); `make admin-code` prints the login
   and the current code.
-- **Landing page** in `site/` with a three.js hero, published to GitHub Pages by the `pages`
-  workflow; `make site` serves it locally. New light and dark screenshots.
+- **Landing page** in `landing/` with a three.js hero, published to GitHub Pages by the `pages`
+  workflow; `make landing` serves it locally. New light and dark screenshots.
 - ADR-0015 records the license change.
 
 ### Changed

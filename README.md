@@ -23,10 +23,10 @@ It comes with two sample resource servers, a shared verification library and dem
 
 | Sign in | Consent | Create account |
 |---|---|---|
-| ![sign-in, dark](site/img/screens/login-password-dark.png) | ![consent, dark](site/img/screens/consent-dark.png) | ![register, dark](site/img/screens/register-dark.png) |
-| ![sign-in, light](site/img/screens/login-password-light.png) | ![consent, light](site/img/screens/consent-light.png) | ![register, light](site/img/screens/register-light.png) |
+| ![sign-in, dark](landing/img/screens/login-password-dark.png) | ![consent, dark](landing/img/screens/consent-dark.png) | ![register, dark](landing/img/screens/register-dark.png) |
+| ![sign-in, light](landing/img/screens/login-password-light.png) | ![consent, light](landing/img/screens/consent-light.png) | ![register, light](landing/img/screens/register-light.png) |
 
-A static landing page with a three.js hero lives in [`site/`](site/) (`make site`, then open http://localhost:8090). The `pages` workflow publishes it to GitHub Pages (https://ctrlaltdevelop.github.io/oauth2-identity-platform/) when `main` changes `site/`.
+A static landing page with a three.js hero lives in [`landing/`](landing/) (`make landing`, then open http://localhost:8090). The `pages` workflow publishes it to GitHub Pages (https://ctrlaltdevelop.github.io/oauth2-identity-platform/) when `main` changes `landing/`.
 
 ## What it implements
 

@@ -9,7 +9,7 @@ and a permissive license lets anyone host a modified copy without sharing the ch
 ## Decision
 License the project under **AGPL-3.0-only**. `LICENSE` holds the full text, every Python package
 and the TypeScript SDK declare `AGPL-3.0-only` as their SPDX identifier, and the README and the
-landing page say so. The vendored three.js in `site/vendor/` stays MIT and keeps its own
+landing page say so. The vendored three.js in `landing/vendor/` stays MIT and keeps its own
 `three.LICENSE`.
 
 ## Consequences
