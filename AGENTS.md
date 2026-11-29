@@ -24,7 +24,7 @@ All phases and the optional extensions are built and verified against real syste
 - Never write own crypto; JOSE/crypto via libraries. Fail closed on any validation error.
 - No secrets in the repo; config via `IDP_*` env vars (`pydantic-settings`).
 - Immutable data where practical; functions < 50 lines; files < 800 lines.
-- CI: the `ci` and `security` workflows run only on pull requests to `main` (no push or schedule triggers). The `pages` workflow is a deployment, not a check: it publishes `landing/` to GitHub Pages when `main` changes it, or by hand.
+- CI: the `ci` and `security` workflows run only on pull requests to `main` (no push or schedule triggers). The `pages` workflow is a deployment, not a check, and the one exception: it publishes `landing/` to GitHub Pages on every push to `main`, on a `v*` tag, or by hand (the `github-pages` environment allows `main` and `v*` tags).
 - Changelog: user-visible changes go under `[Unreleased]` in `CHANGELOG.md` (Keep a Changelog format) in the same pull request.
 - Security-sensitive changes (auth, tokens, sessions, admin) need a security review before merge.
 - Commits: `<emoji> <type>(<scope>): <subject>` (types add, fix, refactor, perf, style, test, document, build, ci, chore, ops, revert, release, remove, upgrade); table and rules in `docs/GIT_COMMIT_CONVENTIONS.md` and `.agents/skills/commit/SKILL.md`. No attribution lines. Commit only when asked.
