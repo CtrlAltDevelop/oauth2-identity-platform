@@ -17,3 +17,7 @@ lite.db
 # Terraform working files (the lock file IS committed)
 deploy/terraform/.terraform/
 node_modules/
+.schemathesis/
+
+# IDE
+.idea/

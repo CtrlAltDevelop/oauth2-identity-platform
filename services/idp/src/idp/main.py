@@ -24,6 +24,7 @@ from idp.api import (
     panel,
     panel_ops,
     par,
+    passkey_offer,
     recover,
     registration,
     session_pages,
@@ -194,6 +195,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(login_mfa.router)
     app.include_router(account.router)
     app.include_router(recover.router)
+    app.include_router(passkey_offer.router)
     app.include_router(session_pages.router)
     app.include_router(
         panel_ops.router

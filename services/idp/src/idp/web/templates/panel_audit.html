@@ -1,16 +1,19 @@
 {% extends "panel_base.html" %}
-{% block title %}Audit{% endblock %}
+{% from "_panel_macros.html" import header, badge %}
+{% block title %}Audit log{% endblock %}
 {% block content %}
-<h1>Audit log</h1>
-<form method="get" action="/panel/audit" class="inline">
-  <label for="action">Action</label><input id="action" name="action" type="text" value="{{ action }}">
-  <label for="actor">Actor</label><input id="actor" name="actor" type="text" value="{{ actor }}">
-  <button type="submit">Filter</button>
-  <button type="submit" name="verify" value="1" class="secondary">Verify chain</button>
+{{ header("Audit log", "A hash-chained record of every sensitive action. Verifying detects edits or gaps.") }}
+<form method="get" action="/panel/audit" class="card grid-form">
+  <div><label for="action">Action</label><input id="action" name="action" type="text" value="{{ action }}" placeholder="e.g. client.approve"></div>
+  <div><label for="actor">Actor</label><input id="actor" name="actor" type="text" value="{{ actor }}" placeholder="e.g. admin"></div>
+  <div class="row-actions"><button type="submit">Filter</button><button type="submit" name="verify" value="1" class="secondary">Verify chain</button></div>
 </form>
-{% if chain %}<p role="status">{% if chain.ok %}Chain intact: {{ chain.rows }} entries verified.{% else %}<strong class="error">Chain BROKEN at entry {{ chain.broken_at }}.</strong>{% endif %}</p>{% endif %}
+{% if chain %}<p class="banner {{ 'ok' if chain.ok else 'bad' }}" role="status"><svg class="ico" aria-hidden="true"><use href="#{{ 'i-check' if chain.ok else 'i-alert' }}"/></svg>{% if chain.ok %}Chain intact: {{ chain.rows }} entries verified.{% else %}<strong>Chain BROKEN at entry {{ chain.broken_at }}.</strong>{% endif %}</p>{% endif %}
+<div class="card flush">
+<div class="table-wrap" role="region" aria-label="Audit log" tabindex="0">
 <table><thead><tr><th scope="col">#</th><th scope="col">Time (UTC)</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Outcome</th></tr></thead>
-<tbody>{% for r in rows %}<tr><td>{{ r.seq }}</td><td>{{ r.ts.strftime('%Y-%m-%d %H:%M:%S') }}</td><td>{{ r.actor_type }}:{{ r.actor_id }}</td><td>{{ r.action }}</td><td>{{ r.target_type or '' }} {{ r.target_id or '' }}</td><td>{{ r.outcome }}</td></tr>
-{% else %}<tr><td colspan="6" class="muted">No entries.</td></tr>{% endfor %}</tbody></table>
-{% if next_before %}<p><a href="/panel/audit?before={{ next_before }}&action={{ action|urlencode }}&actor={{ actor|urlencode }}">Older entries</a></p>{% endif %}
+<tbody>{% for r in rows %}<tr><td class="num">{{ r.seq }}</td><td class="nowrap">{{ r.ts.strftime('%Y-%m-%d %H:%M:%S') }}</td><td><code>{{ r.actor_type }}:{{ r.actor_id }}</code></td><td class="strong">{{ r.action }}</td><td>{% if r.target_type %}<code>{{ r.target_type }} {{ r.target_id or '' }}</code>{% endif %}</td><td>{{ badge(r.outcome) }}</td></tr>
+{% else %}<tr><td colspan="6" class="empty">No entries.</td></tr>{% endfor %}</tbody></table>
+</div></div>
+{% if next_before %}<p class="more"><a class="button secondary" href="/panel/audit?before={{ next_before }}&action={{ action|urlencode }}&actor={{ actor|urlencode }}">Older entries</a></p>{% endif %}
 {% endblock %}

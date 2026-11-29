@@ -2,6 +2,7 @@
 {% block title %}Confirm email{% endblock %}
 {% block content %}
 <h1>Confirm your email</h1>
+<p class="muted">One tap to finish setting up your account.</p>
 <form method="post" action="/verify-email">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <input type="hidden" name="token" value="{{ token }}">

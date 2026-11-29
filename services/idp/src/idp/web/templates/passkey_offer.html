@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_icons.html" import key %}
+{% block title %}Set up a passkey{% endblock %}
+{% block content %}
+<h1>Set up a passkey?</h1>
+<p class="muted">Sign in with your fingerprint, face or device PIN. There is no password to type, reuse or leak.</p>
+<label for="passkey-name">Name this passkey</label>
+<input id="passkey-name" type="text" maxlength="100" value="My passkey" autocomplete="off">
+<button type="button" data-passkey-register data-next="/passkey-offer/continue" data-csrf="{{ csrf_token }}">{{ key() }}Add a passkey</button>
+<p class="error" id="passkey-error" role="alert" hidden></p>
+<form method="post" action="/passkey-offer/skip">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit" class="secondary">Skip for now</button>
+</form>
+<p class="alt">You can add one later in <a href="/account/security">your account security</a>.</p>
+<script src="/static/webauthn.js"></script>
+{% endblock %}

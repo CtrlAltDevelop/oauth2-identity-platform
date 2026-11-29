@@ -1,14 +1,14 @@
 {% extends "base.html" %}
+{% from "_icons.html" import password_field %}
 {% block title %}Choose a new password{% endblock %}
 {% block content %}
 <h1>Choose a new password</h1>
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<p class="muted">You'll be signed out everywhere and asked to sign in again.</p>
+{% if error %}<p class="error" id="form-error" role="alert">{{ error }}</p>{% endif %}
 <form method="post" action="/reset">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <input type="hidden" name="token" value="{{ token }}">
-  <label for="password">New password</label>
-  <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" required autofocus>
-  <small class="muted">At least 12 characters. All your sessions will be signed out.</small>
+  {{ password_field("password", "New password", "new-password", hint="At least 12 characters.", minlength=12, autofocus=True, error=error) }}
   <button type="submit">Change password</button>
 </form>
 {% endblock %}

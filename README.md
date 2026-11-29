@@ -1,5 +1,16 @@
 # oauth2-identity-platform
 
+[![CI](https://github.com/CtrlAltDevelop/oauth2-identity-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/CtrlAltDevelop/oauth2-identity-platform/actions/workflows/ci.yml)
+[![Pages](https://github.com/CtrlAltDevelop/oauth2-identity-platform/actions/workflows/pages.yml/badge.svg)](https://github.com/CtrlAltDevelop/oauth2-identity-platform/actions/workflows/pages.yml)
+[![live demo](https://img.shields.io/badge/demo-landing%20page-brightgreen)](https://ctrlaltdevelop.github.io/oauth2-identity-platform/)
+[![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+![Python](https://img.shields.io/badge/python-3.12%2B-blue)
+![FastAPI](https://img.shields.io/badge/fastapi-%E2%89%A50.115-009688)
+![SQLAlchemy](https://img.shields.io/badge/sqlalchemy-2.0%2B-d71f00)
+![PostgreSQL](https://img.shields.io/badge/postgresql-16-336791)
+![Redis](https://img.shields.io/badge/redis-7-DC382D)
+![Docker](https://img.shields.io/badge/docker-compose-2496ED)
+
 An OAuth 2.0 / OpenID Connect authorization server (IdP) built in Python to show how modern
 token security fits together: PKCE, DPoP, PAR, refresh rotation with reuse detection, token
 exchange, device flow, passkeys and MFA, back-channel logout, and an audited admin plane.
@@ -9,6 +20,13 @@ It comes with two sample resource servers, a shared verification library and dem
 > use a maintained IdP (Keycloak, Authentik, ...). Read [Limitations](#limitations) first.
 
 ![demo: sign-in, SSO to a second app, single logout, and live attack demos](docs/media/demo.gif)
+
+| Sign in | Consent | Create account |
+|---|---|---|
+| ![sign-in, dark](landing/img/screens/login-password-dark.png) | ![consent, dark](landing/img/screens/consent-dark.png) | ![register, dark](landing/img/screens/register-dark.png) |
+| ![sign-in, light](landing/img/screens/login-password-light.png) | ![consent, light](landing/img/screens/consent-light.png) | ![register, light](landing/img/screens/register-light.png) |
+
+A static landing page with a three.js hero lives in [`landing/`](landing/) (`make landing`, then open http://localhost:8090). The `pages` workflow publishes it to GitHub Pages (https://ctrlaltdevelop.github.io/oauth2-identity-platform/) when `main` changes `landing/`.
 
 ## What it implements
 
@@ -48,7 +66,7 @@ make lite             # no Docker: SQLite; idp :8000, orders :8001, notify :8002
 
 With Docker (Postgres, Redis, Mailpit, Prometheus, Grafana, Jaeger): `make up && make seed`.
 `make up-prod` runs the production-like stack. First admin: `make create-admin EMAIL=you@example.com`,
-then http://localhost:8000/panel.
+then http://localhost:8000/panel. With `make lite` a demo admin and sample data are already seeded: run `make admin-code` for the login and current two-step code, sign in at http://localhost:8000/account/login, then open `/panel`.
 
 ## Layout
 
@@ -93,43 +111,6 @@ Not covered, plainly: the **OpenID conformance suite was not run** (the independ
 evidence, not certification), Firefox could not launch on the development machine, screen readers
 are untested, and nothing was deployed to a cloud.
 
-### Security review
-
-A static review of phases 3 to 8 found three HIGH and several MEDIUM issues; all HIGH ones and
-most others are fixed, the remainder are listed as open in
-[docs/threat-model.md](docs/threat-model.md). It was not a penetration test.
-
-### Tests
-
-Default suite: 294 tests, 90.8% coverage (gate 80%). Plus 12 browser tests in real Chrome (flows,
-XSS, CSP, reflow, axe accessibility scans, a passkey ceremony), and the whole suite also runs on
-real Postgres 16 + Redis 7 (`make test-pg-all`, 299 passing). Every scenario D1 to D15 in
-[docs/demo-attack-defense.md](docs/demo-attack-defense.md) has a test. [docs/testing.md](docs/testing.md)
-has the layout and, just as important, what is **not** covered: the Vault keystore, social login
-and mTLS run against mocks only, the Helm/Terraform files and the TypeScript SDK have no automated
-test, only Chrome is tested, and OpenID conformance has not been run.
-
-### Security review
-
-A static review of phases 3 to 8 found three HIGH and several MEDIUM issues; all HIGH ones and
-most others are fixed, the remainder are listed as open in
-[docs/threat-model.md](docs/threat-model.md). It was not a penetration test.
-
-### Tests
-
-231 tests, 88% coverage (gate 80%): unit, security (one test per attack or control, every
-scenario D1 to D15 in [docs/demo-attack-defense.md](docs/demo-attack-defense.md)), integration on
-Postgres, and an end-to-end flow. See [docs/testing.md](docs/testing.md) for the layout and, just as
-important, for what is **not** covered: the Vault keystore, social login and mTLS run against mocks
-only, the Helm/Terraform files and the TypeScript SDK have no automated test, there are no browser
-or accessibility tests, and OpenID conformance has not been run.
-
-### Security review
-
-Three rounds of static review (not a penetration test) found issues that are fixed; what remains
-is listed in [docs/threat-model.md](docs/threat-model.md). A rough ASVS map is in
-[docs/asvs-mapping.md](docs/asvs-mapping.md).
-
 ## Limitations
 
 - Educational and unaudited; OpenID conformance is prepared but **not run** ([docs/conformance](docs/conformance/README.md)).
@@ -141,4 +122,6 @@ is listed in [docs/threat-model.md](docs/threat-model.md). A rough ASVS map is i
 - Performance: about 40 token requests/s per process with `client_secret_basic`, bounded by Argon2 ([docs/benchmark.md](docs/benchmark.md)).
 - Not done: a hosted demo (see [docs/deploy-online.md](docs/deploy-online.md)) and the official OpenID conformance run. The demo recording is [docs/media/demo.gif](docs/media/demo.gif) ([webm](docs/media/demo.webm), 52 s); the article draft is [docs/article.md](docs/article.md).
 
-License: Apache-2.0.
+Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Vulnerability reports: [SECURITY.md](SECURITY.md).
+
+License: [AGPL-3.0-only](LICENSE). See [CHANGELOG.md](CHANGELOG.md) for what changed.

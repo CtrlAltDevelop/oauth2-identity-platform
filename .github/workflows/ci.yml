@@ -1,36 +1,56 @@
 name: ci
-on:
-  push: {branches: [main]}
-  pull_request:
 
-permissions:
-  contents: read
+# Runs only for pull requests into main.
+on:
+  pull_request: {branches: [main]}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
 
 jobs:
   check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --python 3.12
-      - run: make lint
-      - run: make type
-      - run: make test
-      - run: uv run bandit -q -r services/idp/src services/orders_api/src services/notify_api/src libs/resource_guard/src libs/idp_client/src clients/demo_web/src clients/demo_cli/src
+    name: Lint, types, tests
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.0
+    permissions:
+      contents: read
+    with:
+      python-version: "3.12"
+      install: uv sync --python 3.12
+      test-command: >-
+        make lint && make type && make test &&
+        uv run bandit -q -r services/idp/src services/orders_api/src services/notify_api/src libs/resource_guard/src libs/idp_client/src clients/demo_web/src clients/demo_cli/src
 
+  # the whole suite on real Postgres 16 + Redis 7 (testcontainers; Docker is preinstalled)
   postgres:
-    # the whole suite on real Postgres 16 + Redis 7 (testcontainers; Docker is preinstalled)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync --python 3.12
-      - run: make test-pg-all
+    name: Postgres and Redis
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.0
+    permissions:
+      contents: read
+    with:
+      python-version: "3.12"
+      install: uv sync --python 3.12
+      test-command: make test-pg-all
 
+  security:
+    name: Security
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/security.yml@v1.1.1
+    permissions:
+      contents: read
+      security-events: write
+      pull-requests: write
+    with:
+      languages: '["python"]'
+
+  # Project-specific jobs: real browsers, the compose stack. No shared workflow fits.
   browser:
     # real browsers (Chrome preinstalled; WebKit and Firefox from Playwright), axe accessibility scans,
     # passkeys, the TypeScript SDK, an independent OpenID client, schemathesis fuzzing and a load smoke test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -42,11 +62,13 @@ jobs:
       - run: make test-browser
 
   stack:
-    # the real compose stack from scratch, then end-to-end tests, deployment-file checks and gitleaks
+    # the real compose stack from scratch, then end-to-end tests and deployment-file checks
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
-        with: {fetch-depth: 0}
+        with: {fetch-depth: 0}  # the secret-scan test reads the whole history
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --python 3.12
       - run: uv run playwright install --with-deps chromium

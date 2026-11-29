@@ -10,7 +10,7 @@ import os
 import secrets
 from pathlib import Path
 
-from idp.bootstrap import add_client, add_resource, add_user
+from idp.bootstrap import add_client, add_resource, add_user, ensure_oidc_resource
 from idp.domain.entities import (
     AUTH_NONE,
     AUTH_PRIVATE_KEY_JWT,
@@ -59,6 +59,7 @@ async def main() -> None:
             if await _exists(session, models.Resource.identifier, identifier):
                 continue
             await add_resource(session, identifier, scopes)
+        await ensure_oidc_resource(session)  # clients can only be granted scopes that exist yet
         await _seed_service_client(session)
         await _seed_admin_client(session)
         await _seed_web_clients(session)

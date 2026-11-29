@@ -1,9 +1,15 @@
 {% extends "panel_base.html" %}
+{% from "_panel_macros.html" import header %}
 {% block title %}Delete {{ client.name }}{% endblock %}
 {% block content %}
-<h1>Delete {{ client.name }}?</h1>
-<p>This revokes <strong>{{ radius.refresh_tokens }}</strong> refresh token(s) and ends <strong>{{ radius.sessions }}</strong> app session(s). Its access tokens stop working immediately. You can restore the app for 7 days.</p>
-{% if client.first_party %}<p class="error">First-party app: a second admin must approve.</p>{% endif %}
-<form method="post" action="/panel/apps/{{ client.client_id }}/delete"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Confirm delete</button></form>
-<p><a href="/panel/apps/{{ client.client_id }}">Cancel</a></p>
+<p class="back"><a href="/panel/apps/{{ client.client_id }}">← {{ client.name }}</a></p>
+{{ header("Delete " ~ client.name ~ "?") }}
+<section class="card narrow">
+  <p>This revokes <strong>{{ radius.refresh_tokens }}</strong> refresh token(s) and ends <strong>{{ radius.sessions }}</strong> app session(s). Its access tokens stop working immediately. You can restore the app for 7 days.</p>
+  {% if client.first_party %}<p class="banner bad" role="alert"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>First-party app: a second admin must approve.</p>{% endif %}
+  <div class="actions">
+    <form method="post" action="/panel/apps/{{ client.client_id }}/delete"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="danger" type="submit">Confirm delete</button></form>
+    <a class="button secondary" href="/panel/apps/{{ client.client_id }}">Cancel</a>
+  </div>
+</section>
 {% endblock %}

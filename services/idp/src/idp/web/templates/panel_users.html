@@ -1,11 +1,26 @@
 {% extends "panel_base.html" %}
+{% from "_panel_macros.html" import header, badge, avatar %}
 {% block title %}Users{% endblock %}
 {% block content %}
-<h1>Users</h1>
-<form method="get" action="/panel/users" class="inline"><label for="q">Email contains</label><input id="q" name="q" type="text" value="{{ q }}"><button type="submit">Search</button></form>
-<table><thead><tr><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
-<tbody>{% for u in users %}<tr><td>{{ u.email }}{% if not u.email_verified %} <span class="muted">(unverified)</span>{% endif %}<br><code>{{ u.id }}</code></td><td>{{ u.status }}</td><td>
-{% for action, label in [('lock','Lock'),('unlock','Unlock'),('logout','Sign out everywhere'),('mfa-reset','Reset MFA (two-person)')] %}
-<form method="post" action="/panel/users/{{ u.id }}/{{ action }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="secondary" type="submit">{{ label }}</button></form>
-{% endfor %}</td></tr>{% else %}<tr><td colspan="3" class="muted">No users.</td></tr>{% endfor %}</tbody></table>
+{{ header("Users", "Accounts, their status and recovery actions.") }}
+<form method="get" action="/panel/users" class="search" role="search">
+  <label for="q" class="sr">Email contains</label>
+  <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+  <input id="q" name="q" type="text" value="{{ q }}" placeholder="Search by email">
+  <button type="submit" class="sm">Search</button>
+</form>
+<div class="card flush">
+<div class="table-wrap" role="region" aria-label="Users" tabindex="0">
+<table><thead><tr><th scope="col">User</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+<tbody>{% for u in users %}<tr>
+<td><div class="cell">{{ avatar(u.email) }}<div><span class="strong">{{ u.email }}</span>{% if not u.email_verified %} <span class="badge warn">unverified</span>{% endif %}<br><code>{{ u.id }}</code></div></div></td>
+<td>{{ badge(u.status) }}</td>
+<td><div class="row-actions">
+{% for action, label, style in [('lock','Lock','secondary'),('unlock','Unlock','secondary'),('logout','Sign out everywhere','ghost'),('mfa-reset','Reset MFA (two-person)','ghost')] %}
+{% if (action == 'lock' and u.status == 'active') or (action == 'unlock' and u.status != 'active') or action in ['logout', 'mfa-reset'] %}
+<form method="post" action="/panel/users/{{ u.id }}/{{ action }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="{{ style }} sm" type="submit">{{ label }}</button></form>
+{% endif %}{% endfor %}
+</div></td></tr>
+{% else %}<tr><td colspan="3" class="empty">No users.</td></tr>{% endfor %}</tbody></table>
+</div></div>
 {% endblock %}

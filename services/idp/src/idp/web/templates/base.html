@@ -1,3 +1,4 @@
+{%- from "_icons.html" import logo -%}
 <!doctype html>
 <html lang="en">
 <head>
@@ -8,8 +9,10 @@
 {% block head %}{% endblock %}
 </head>
 <body>
+<header class="brand">{{ logo() }}<span>Identity</span></header>
 <main>
 {% block content %}{% endblock %}
 </main>
+<script src="/static/auth.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,7 @@
+# The ignore file lists fingerprints (commit:path:rule:line); gitleaks reads those as keys.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "the gitleaks ignore file itself"
+paths = ['''^\.gitleaksignore$''']

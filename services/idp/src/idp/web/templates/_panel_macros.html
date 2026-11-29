@@ -1,0 +1,16 @@
+{# Admin panel helpers. Import "with context" so nav() can see the request path. #}
+{% macro nav(href, label, icon, exact=False) -%}
+{% set here = request.url.path == href if exact else request.url.path.startswith(href) %}
+<a class="nav-link{% if here %} active{% endif %}" href="{{ href }}"{% if here %} aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-{{ icon }}"/></svg>{{ label }}</a>
+{%- endmacro %}
+
+{% macro badge(status) -%}
+{% set tone = {'active':'ok','success':'ok','approved':'ok','mfa':'ok','verified':'ok','pending':'warn','deleting':'warn','suspended':'bad','locked':'bad','disabled':'bad','rejected':'bad','revoked':'bad','failure':'bad','denied':'bad','deleted':'bad'}.get(status, '') %}
+<span class="badge {{ tone }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro avatar(name) -%}<span class="avatar sm" aria-hidden="true">{{ name[:1]|upper }}</span>{%- endmacro %}
+
+{% macro header(title, text='') -%}
+<div class="page-head"><div><h1>{{ title }}</h1>{% if text %}<p class="muted">{{ text }}</p>{% endif %}</div>{{ caller() if caller else '' }}</div>
+{%- endmacro %}

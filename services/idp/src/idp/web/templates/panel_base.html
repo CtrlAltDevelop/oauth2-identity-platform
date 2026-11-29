@@ -1,14 +1,61 @@
+{% from "_panel_macros.html" import nav with context %}
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Admin{% endblock %} · IdP admin</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/app.css">
 <link rel="stylesheet" href="/static/panel.css">
+<script src="/static/panel.js" defer></script>
 </head>
 <body class="panel">
-<nav aria-label="Admin"><a href="/panel">Dashboard</a> <a href="/panel/apps">Apps</a> <a href="/panel/sessions">Sessions</a> <a href="/panel/users">Users</a> <a href="/panel/keys">Keys</a> <a href="/panel/policies">Policies</a> <a href="/panel/approvals">Approvals</a> <a href="/panel/audit">Audit</a></nav>
-<main>{% block content %}{% endblock %}</main>
+<a class="skip" href="#main">Skip to content</a>
+<svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-apps" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="m3 8 0 8 9 5 9-5V8M12 13v8"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="i-sessions" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-keys" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14 9l2 2"/></symbol>
+  <symbol id="i-policies" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="i-approvals" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-audit" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0ZM12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="/panel">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5 27 6.6v8.2c0 6.6-4.4 11.8-11 14.7C9.4 26.6 5 21.4 5 14.8V6.6L16 2.5Z" fill="currentColor"/><rect class="lock" x="11" y="13" width="10" height="8" rx="2"/><path class="shackle" d="M13 13v-2a3 3 0 0 1 6 0v2" stroke-width="2"/></svg>
+      <span>Identity <small>Admin</small></span>
+    </a>
+    <nav aria-label="Admin">
+      <p class="group">Overview</p>
+      {{ nav("/panel", "Dashboard", "dashboard", exact=True) }}
+      <p class="group">Manage</p>
+      {{ nav("/panel/apps", "Apps", "apps") }}
+      {{ nav("/panel/users", "Users", "users") }}
+      {{ nav("/panel/sessions", "Sessions", "sessions") }}
+      <p class="group">Security</p>
+      {{ nav("/panel/keys", "Signing keys", "keys") }}
+      {{ nav("/panel/policies", "Exchange policies", "policies") }}
+      {{ nav("/panel/approvals", "Approvals", "approvals") }}
+      {{ nav("/panel/audit", "Audit log", "audit") }}
+    </nav>
+    <div class="side-foot">
+      <a class="nav-link" href="/account/security"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>My account</a>
+      <a class="nav-link" href="/logout"><svg class="ico" aria-hidden="true"><use href="#i-out"/></svg>Sign out</a>
+    </div>
+  </aside>
+  <div class="content">
+    <header class="topbar"><span class="muted">Admin</span><span class="sep" aria-hidden="true">/</span><span>{{ self.title() }}</span></header>
+    <main id="main">{% block content %}{% endblock %}</main>
+  </div>
+</div>
 </body>
 </html>
