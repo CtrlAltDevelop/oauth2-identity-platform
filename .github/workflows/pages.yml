@@ -3,10 +3,8 @@ name: pages
 # it runs on every push to main, when a v* release tag is pushed, or by hand.
 # Repository setting: Settings > Pages > Source = "GitHub Actions".
 on:
-  push:
-    tags: ["v*"]
+  pull_request:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
