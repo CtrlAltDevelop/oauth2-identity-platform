@@ -35,7 +35,7 @@ class SmtpMailer:
             await aiosmtplib.send(
                 message, hostname=self._host, port=self._port, timeout=SMTP_TIMEOUT
             )
-        except (aiosmtplib.SMTPException, OSError):
+        except aiosmtplib.SMTPException, OSError:
             log.exception("mail.failed", subject=subject)  # never reveal delivery state to callers
 
 

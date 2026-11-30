@@ -78,7 +78,7 @@ class PasskeyService:
                 expected_origin=self._origin,
                 require_user_verification=True,
             )
-        except (WebAuthnException, ValueError, KeyError):
+        except WebAuthnException, ValueError, KeyError:
             return False
         transports = [str(t) for t in (credential.get("response", {}).get("transports") or [])]
         await self._passkeys.add(
@@ -124,7 +124,7 @@ class PasskeyService:
                 credential_current_sign_count=passkey.sign_count,
                 require_user_verification=True,
             )
-        except (WebAuthnException, ValueError, KeyError):
+        except WebAuthnException, ValueError, KeyError:
             return False
         await self._passkeys.touch(passkey.id, verified.new_sign_count, datetime.now(UTC))
         return True
@@ -133,6 +133,6 @@ class PasskeyService:
 def parse_credential(raw: bytes) -> dict[str, Any] | None:
     try:
         parsed = json.loads(raw)
-    except (ValueError, UnicodeDecodeError):
+    except ValueError, UnicodeDecodeError:
         return None
     return parsed if isinstance(parsed, dict) else None

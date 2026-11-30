@@ -2,7 +2,7 @@
 name = "demo-web"
 version = "0.0.0"
 description = "Demo web app: authorization code + PKCE client of the IdP"
-requires-python = ">=3.12"
+requires-python = ">=3.15"
 license = "AGPL-3.0-only"
 dependencies = [
   "fastapi>=0.115",

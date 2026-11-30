@@ -117,7 +117,7 @@ async def settle(app: FastAPI) -> None:
 
 
 async def enrol_and_sign_in_with_mfa(
-    world: "World", email: str, password: str = PASSWORD, admin: bool = False
+    world: World, email: str, password: str = PASSWORD, admin: bool = False
 ) -> tuple[httpx.AsyncClient, str, list[str]]:
     """A browser whose session has `acr=mfa`: create the user, enrol TOTP, sign out everywhere,
     then sign in through a recovery code (a TOTP code would need the next 30 s step).

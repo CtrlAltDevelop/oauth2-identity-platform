@@ -157,7 +157,7 @@ def _unverified_subject(assertion: str) -> str | None:
     try:
         payload = assertion.split(".")[1]
         body = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
-    except (IndexError, ValueError, binascii.Error):
+    except IndexError, ValueError, binascii.Error:
         return None
     sub = body.get("sub") if isinstance(body, dict) else None
     return sub if isinstance(sub, str) else None

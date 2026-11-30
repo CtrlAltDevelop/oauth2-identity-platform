@@ -51,6 +51,6 @@ class LogoutService:
             jwt.JWTClaimsRegistry(iss={"essential": True, "value": self._issuer}).validate(
                 decoded.claims
             )
-        except (JoseError, ValueError, KeyError):
+        except JoseError, ValueError, KeyError:
             return None
         return dict(decoded.claims)

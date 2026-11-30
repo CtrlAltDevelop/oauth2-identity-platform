@@ -377,7 +377,7 @@ class AuthorizeService:
         )
         await self.mark_done(handle, "consent_done")
 
-    async def pending_view(self, handle: str) -> "PendingView | None":
+    async def pending_view(self, handle: str) -> PendingView | None:
         pending = await self._requests.get(handle, datetime.now(UTC))
         if pending is None:
             return None

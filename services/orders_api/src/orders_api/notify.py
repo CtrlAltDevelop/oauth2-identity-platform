@@ -36,7 +36,7 @@ async def notify_order_created(settings: Settings, user_token: str, item: str) -
                 json={"message": f"Order received: {item}"},
             )
             sent.raise_for_status()
-    except (httpx.HTTPError, KeyError):
+    except httpx.HTTPError, KeyError:
         log.warning("order notification failed", exc_info=True)
         return False
     return True
