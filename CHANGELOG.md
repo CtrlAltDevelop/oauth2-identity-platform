@@ -5,6 +5,11 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Bump the workspace package version to `0.1.1`.
+- Require Python 3.15 across the workspace, Docker images, CI, and development tools.
+- Update locked Python dependencies and the GitHub Pages and security workflow actions.
+
 ## [0.1.0] - 2026-11-26
 
 First release.
