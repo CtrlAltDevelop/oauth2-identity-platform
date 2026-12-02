@@ -11,6 +11,8 @@ All notable changes are recorded here. The format follows
 - Update locked Python dependencies and the GitHub Pages and security workflow actions.
 
 ### Fixed
+- Generate mTLS test certificates with key identifiers and CA key usage for strict TLS
+  verification on Python 3.15.
 - Restore Pages deployments on pushes to `main`, release tags, and manual dispatch instead of
   pull requests, whose merge refs are rejected by the deployment environment.
 
