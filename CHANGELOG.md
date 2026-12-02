@@ -10,6 +10,10 @@ All notable changes are recorded here. The format follows
 - Require Python 3.15 across the workspace, Docker images, CI, and development tools.
 - Update locked Python dependencies and the GitHub Pages and security workflow actions.
 
+### Fixed
+- Restore Pages deployments on pushes to `main`, release tags, and manual dispatch instead of
+  pull requests, whose merge refs are rejected by the deployment environment.
+
 ## [0.1.0] - 2026-11-26
 
 First release.
