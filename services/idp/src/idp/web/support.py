@@ -104,7 +104,7 @@ async def read_form(request: Request) -> dict[str, str] | None:
             return None
     try:
         fields = dict(parse_qsl(body.decode(), keep_blank_values=True))
-    except (UnicodeDecodeError, ValueError):
+    except UnicodeDecodeError, ValueError:
         return None
     cookie = get_cookie(request, CSRF_COOKIE) or ""
     if not cookie or not hmac.compare_digest(cookie, fields.get(CSRF_FIELD, "")):

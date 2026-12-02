@@ -52,7 +52,7 @@ def _claims(token: str) -> dict[str, Any]:
     try:
         payload = token.split(".")[1]
         return dict(json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))))
-    except (IndexError, ValueError):
+    except IndexError, ValueError:
         return {}
 
 
@@ -60,7 +60,7 @@ BACKCHANNEL_EVENT = "http://schemas.openid.net/event/backchannel-logout"
 LOGOUT_TOKEN_TYP = "logout+jwt"  # noqa: S105  # nosec B105 - JWT media type
 
 
-async def _verify_logout_token(cfg: "Settings", token: str) -> dict[str, Any] | None:
+async def _verify_logout_token(cfg: Settings, token: str) -> dict[str, Any] | None:
     """OIDC Back-Channel Logout 1.0 §2.6: signature, iss, aud, typ, events, no nonce."""
     try:
         async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
@@ -73,7 +73,7 @@ async def _verify_logout_token(cfg: "Settings", token: str) -> dict[str, Any] | 
             iat={"essential": True},
             jti={"essential": True},
         ).validate(decoded.claims)
-    except (JoseError, ValueError, KeyError, httpx.HTTPError):
+    except JoseError, ValueError, KeyError, httpx.HTTPError:
         return None
     claims = dict(decoded.claims)
     typ = str(decoded.header.get("typ", "")).lower()

@@ -61,7 +61,7 @@ class Resource(TimestampMixin, Base):
     identifier: Mapped[str] = mapped_column(String(255), unique=True)  # the `aud` value
     name: Mapped[str] = mapped_column(String(200))
     access_token_ttl: Mapped[int | None] = mapped_column(Integer, default=None)
-    scopes: Mapped[list["Scope"]] = relationship(back_populates="resource")
+    scopes: Mapped[list[Scope]] = relationship(back_populates="resource")
 
 
 class Scope(TimestampMixin, Base):
@@ -114,9 +114,9 @@ class Client(TimestampMixin, Base):
     # SHA-256 thumbprints (base64url) of the client certificates allowed for tls_client_auth
     mtls_thumbprints: Mapped[list[str]] = mapped_column(JSON, default=list)
     registration_token_hash: Mapped[str | None] = mapped_column(String(64), default=None)
-    redirect_uris: Mapped[list["ClientRedirectUri"]] = relationship(back_populates="client")
-    secrets: Mapped[list["ClientSecret"]] = relationship(back_populates="client")
-    scopes: Mapped[list["ClientScope"]] = relationship(back_populates="client")
+    redirect_uris: Mapped[list[ClientRedirectUri]] = relationship(back_populates="client")
+    secrets: Mapped[list[ClientSecret]] = relationship(back_populates="client")
+    scopes: Mapped[list[ClientScope]] = relationship(back_populates="client")
 
 
 class ClientSecret(Base):

@@ -1,8 +1,8 @@
 [project]
 name = "oauth2-identity-platform"
-version = "0.1.0"
+version = "0.1.1"
 description = "OAuth2 / OIDC identity platform (workspace root)"
-requires-python = ">=3.12"
+requires-python = ">=3.15"
 license = "AGPL-3.0-only"
 dependencies = []
 
@@ -48,7 +48,7 @@ demo-web = { workspace = true }
 [tool.ruff]
 line-length = 100
 extend-exclude = ["services/idp/alembic/versions"]
-target-version = "py312"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "SIM"]
@@ -61,7 +61,7 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "SIM"]
 
 [tool.mypy]
 strict = true
-python_version = "3.12"
+python_version = "3.15"
 mypy_path = "clients/demo_web/src:clients/demo_cli/src:libs/idp_client/src:deploy/scripts:services/idp/src:services/idp/tests:tests_stack:libs/resource_guard/src:services/orders_api/src:services/notify_api/src:clients/demo_cli/src"
 explicit_package_bases = true
 

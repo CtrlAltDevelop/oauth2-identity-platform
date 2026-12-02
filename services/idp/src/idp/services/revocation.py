@@ -47,7 +47,7 @@ class AccessTokenDecoder:
                 jti={"essential": True},
                 client_id={"essential": True},
             ).validate(decoded.claims)
-        except (JoseError, ValueError, KeyError, UnicodeError):
+        except JoseError, ValueError, KeyError, UnicodeError:
             return None
         return dict(decoded.claims)
 

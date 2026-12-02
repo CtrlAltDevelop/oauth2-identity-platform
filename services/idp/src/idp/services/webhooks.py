@@ -47,7 +47,7 @@ def verify_signature(secret: bytes, header: str, body: bytes, tolerance: int = 3
     try:
         parts = dict(item.split("=", 1) for item in header.split(","))
         timestamp = int(parts["t"])
-    except (ValueError, KeyError):
+    except ValueError, KeyError:
         return False
     return abs(time.time() - timestamp) <= tolerance and hmac.compare_digest(
         sign(secret, timestamp, body), header

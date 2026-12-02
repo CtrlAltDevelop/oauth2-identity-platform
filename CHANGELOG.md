@@ -5,6 +5,17 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Bump the workspace package version to `0.1.1`.
+- Require Python 3.15 across the workspace, Docker images, CI, and development tools.
+- Update locked Python dependencies and the GitHub Pages and security workflow actions.
+
+### Fixed
+- Generate mTLS test certificates with key identifiers and CA key usage for strict TLS
+  verification on Python 3.15.
+- Restore Pages deployments on pushes to `main`, release tags, and manual dispatch instead of
+  pull requests, whose merge refs are rejected by the deployment environment.
+
 ## [0.1.0] - 2026-11-26
 
 First release.

@@ -20,7 +20,7 @@ def hash_secret(secret: str) -> str:
 def verify_secret(secret_hash: str, secret: str) -> bool:
     try:
         return _hasher.verify(secret_hash, secret)
-    except (VerificationError, InvalidHashError):
+    except VerificationError, InvalidHashError:
         return False
 
 
