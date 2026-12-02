@@ -5,6 +5,8 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-02
+
 ### Changed
 - Bump the workspace package version to `0.1.1`.
 - Require Python 3.15 across the workspace, Docker images, CI, and development tools.
@@ -67,5 +69,6 @@ First release.
 - Paging values are bounded; genuine browser form posts are accepted; the sign-in page fits a
   320 px screen.
 
-[Unreleased]: https://github.com/CtrlAltDevelop/oauth2-identity-platform/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/CtrlAltDevelop/oauth2-identity-platform/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/CtrlAltDevelop/oauth2-identity-platform/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/CtrlAltDevelop/oauth2-identity-platform/releases/tag/v0.1.0
