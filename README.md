@@ -1,6 +1,6 @@
 # oauth2-identity-platform
 
-[![CI](https://github.com/CtrlAltDevelop/oauth2-identity-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/CtrlAltDevelop/oauth2-identity-platform/actions/workflows/ci.yml)
+[![CI](https://github.com/CtrlAltDevelop/oauth2-identity-platform/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/CtrlAltDevelop/oauth2-identity-platform/actions/workflows/ci.yml)
 [![Pages](https://github.com/CtrlAltDevelop/oauth2-identity-platform/actions/workflows/pages.yml/badge.svg)](https://github.com/CtrlAltDevelop/oauth2-identity-platform/actions/workflows/pages.yml)
 [![live demo](https://img.shields.io/badge/demo-landing%20page-brightgreen)](https://ctrlaltdevelop.github.io/oauth2-identity-platform/)
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
