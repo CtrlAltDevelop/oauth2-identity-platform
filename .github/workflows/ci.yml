@@ -13,7 +13,7 @@ permissions: {}
 jobs:
   check:
     name: Lint, types, tests
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.0
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.2
     permissions:
       contents: read
     with:
@@ -26,7 +26,7 @@ jobs:
   # the whole suite on real Postgres 16 + Redis 7 (testcontainers; Docker is preinstalled)
   postgres:
     name: Postgres and Redis
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.0
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.2
     permissions:
       contents: read
     with:
@@ -36,7 +36,7 @@ jobs:
 
   security:
     name: Security
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/security.yml@v1.2.0
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/security.yml@v1.2.2
     permissions:
       contents: read
       security-events: write
