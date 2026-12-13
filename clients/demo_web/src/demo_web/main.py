@@ -52,7 +52,7 @@ def _claims(token: str) -> dict[str, Any]:
     try:
         payload = token.split(".")[1]
         return dict(json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))))
-    except IndexError, ValueError:
+    except (IndexError, ValueError):
         return {}
 
 
@@ -73,7 +73,7 @@ async def _verify_logout_token(cfg: Settings, token: str) -> dict[str, Any] | No
             iat={"essential": True},
             jti={"essential": True},
         ).validate(decoded.claims)
-    except JoseError, ValueError, KeyError, httpx.HTTPError:
+    except (JoseError, ValueError, KeyError, httpx.HTTPError):
         return None
     claims = dict(decoded.claims)
     typ = str(decoded.header.get("typ", "")).lower()
