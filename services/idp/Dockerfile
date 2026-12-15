@@ -1,6 +1,6 @@
-FROM python:3.15-slim
+FROM python:3.15.3-slim
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PATH="/app/.venv/bin:$PATH"
-RUN pip install --no-cache-dir uv==0.12.23
+RUN pip install --no-cache-dir uv==0.13.15
 WORKDIR /app
 # Install exactly what uv.lock pins (workspace members only need their pyproject for resolution).
 COPY pyproject.toml uv.lock ./
