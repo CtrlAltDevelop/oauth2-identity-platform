@@ -36,7 +36,7 @@ jobs:
 
   security:
     name: Security
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/security.yml@v1.2.0
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/security.yml@v1.2.2
     permissions:
       contents: read
       security-events: write
