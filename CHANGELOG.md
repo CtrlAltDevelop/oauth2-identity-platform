@@ -5,6 +5,10 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Python 3.15.3 for Docker images, CI and local development; the packages accept Python 3.12 and newer again.
+- Upgrade all Python dependencies and pre-commit hooks to their latest releases.
+
 ## [0.1.1] - 2026-12-02
 
 ### Changed
