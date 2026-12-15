@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/CtrlAltDevelop/oauth2-identity-platform/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/CtrlAltDevelop/oauth2-identity-platform/actions/workflows/ci.yml)
 [![Pages](https://github.com/CtrlAltDevelop/oauth2-identity-platform/actions/workflows/pages.yml/badge.svg)](https://github.com/CtrlAltDevelop/oauth2-identity-platform/actions/workflows/pages.yml)
-[![live demo](https://img.shields.io/badge/demo-landing%20page-brightgreen)](https://ctrlaltdevelop.github.io/oauth2-identity-platform/)
+[![live demo](https://img.shields.io/badge/demo-landing%20page-brightgreen)](https://ctrlaltdev.me/oauth2-identity-platform/)
 [![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.12%2B-blue)
 ![FastAPI](https://img.shields.io/badge/fastapi-%E2%89%A50.115-009688)
@@ -26,7 +26,7 @@ It comes with two sample resource servers, a shared verification library and dem
 | ![sign-in, dark](landing/img/screens/login-password-dark.png) | ![consent, dark](landing/img/screens/consent-dark.png) | ![register, dark](landing/img/screens/register-dark.png) |
 | ![sign-in, light](landing/img/screens/login-password-light.png) | ![consent, light](landing/img/screens/consent-light.png) | ![register, light](landing/img/screens/register-light.png) |
 
-A static landing page with a three.js hero lives in [`landing/`](landing/) (`make landing`, then open http://localhost:8090). The `pages` workflow publishes it to GitHub Pages (https://ctrlaltdevelop.github.io/oauth2-identity-platform/) when `main` changes `landing/`.
+A static landing page with a three.js hero lives in [`landing/`](landing/) (`make landing`, then open http://localhost:8090). The `pages` workflow publishes it to GitHub Pages (https://ctrlaltdev.me/oauth2-identity-platform/) when `main` changes `landing/`.
 
 ## What it implements
 
