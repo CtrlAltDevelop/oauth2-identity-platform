@@ -2,35 +2,35 @@
 name = "idp"
 version = "0.0.0"
 description = "Authorization Server + OpenID Provider"
-requires-python = ">=3.15"
+requires-python = ">=3.12"
 license = "AGPL-3.0-only"
 dependencies = [
-  "fastapi>=0.115",
-  "uvicorn[standard]>=0.32",
-  "pydantic-settings>=2.6",
-  "structlog>=24.4",
-  "joserfc>=1.0",
-  "argon2-cffi>=23",
-  "sqlalchemy[asyncio]>=2.0",
-  "aiosqlite>=0.20",
-  "asyncpg>=0.30",
-  "alembic>=1.14",
-  "redis>=5",
-  "jinja2>=3.1",
-  "email-validator>=2.2",
+  "fastapi>=0.168.0",
+  "uvicorn[standard]>=0.56.0",
+  "pydantic-settings>=2.16.4",
+  "structlog>=26.1.0",
+  "joserfc>=1.8.0",
+  "argon2-cffi>=25.1.0",
+  "sqlalchemy[asyncio]>=2.1.10",
+  "aiosqlite>=0.22.1",
+  "asyncpg>=0.32.0",
+  "alembic>=1.20.1",
+  "redis>=8.2.0",
+  "jinja2>=3.1.6",
+  "email-validator>=2.4.0",
   "resource-guard",
-  "pyotp>=2.12.1",
+  "pyotp>=2.12.5",
   "segno>=1.6.6",
   "webauthn>=3.0.1",
   "aiosmtplib>=5.1.3",
   "prometheus-client>=0.26.0",
-  "opentelemetry-sdk>=1.45.2",
-  "opentelemetry-exporter-otlp-proto-http>=1.45.2",
-  "opentelemetry-instrumentation-fastapi>=0.66b2",
+  "opentelemetry-sdk>=1.46.1",
+  "opentelemetry-exporter-otlp-proto-http>=1.46.1",
+  "opentelemetry-instrumentation-fastapi>=0.67b1",
 ]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
