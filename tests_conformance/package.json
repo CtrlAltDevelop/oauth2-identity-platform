@@ -3,5 +3,5 @@
   "private": true,
   "type": "module",
   "description": "Drives the IdP with panva/openid-client, an independent and strict OpenID RP library",
-  "dependencies": { "openid-client": "^6.1.0" }
+  "dependencies": { "openid-client": "^6.9.1" }
 }
