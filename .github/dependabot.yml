@@ -1,11 +1,20 @@
 version: 2
 updates:
   - package-ecosystem: uv
+    assignees:
+      - CtrlAltDevelop
     directory: /
+    target-branch: develop
     schedule: { interval: weekly }
   - package-ecosystem: docker
+    assignees:
+      - CtrlAltDevelop
     directory: /services/idp
+    target-branch: develop
     schedule: { interval: weekly }
   - package-ecosystem: github-actions
+    assignees:
+      - CtrlAltDevelop
     directory: /
+    target-branch: develop
     schedule: { interval: weekly }
